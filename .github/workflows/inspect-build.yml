@@ -40,3 +40,20 @@ jobs:
           unzip -l "$zip" | grep -E 'boot.img|system|META-INF/com/google/android/updater-script' || true
           unzip -o -q "$zip" boot.img -d unpacked
           python3 scripts/inspect-bootimg.py unpacked/boot.img
+
+      - name: Unpack the system image
+        run: |
+          zip="$(find artifact -name 'lineage-14.1-*.zip' | head -1)"
+          unzip -o -q "$zip" system.new.dat system.transfer.list -d unpacked
+          python3 scripts/sdat2img.py unpacked/system.transfer.list unpacked/system.new.dat unpacked/system.img
+          mkdir -p system
+          for d in lib vendor bin; do
+            debugfs -R "rdump /$d system" unpacked/system.img 2>/dev/null || true
+          done
+          find system -maxdepth 3 -path '*egl*' -o -maxdepth 3 -path '*/hw/*' | sort | head -60
+
+      - name: Check proprietary libraries for missing symbols
+        run: |
+          python3 scripts/check-blob-symbols.py system \
+            libEGL_tegra.so libGLESv2_tegra.so libGLESv1_CM_tegra.so \
+            gralloc.tegra3.so hwcomposer.tegra3.so camera.tegra3.so gps.tegra3.so
