@@ -1,0 +1,152 @@
+# Builds the PhoneBox OS zip (LineageOS 14.1) for the Nexus 7 (2012).
+#
+# Run it from the Actions tab (Build OS > Run workflow), or push a tag such as v0.1.0 to build both models and
+# publish them as a GitHub release.
+#
+# A standard GitHub runner has 4 CPUs, 16 GB RAM and a 6-hour limit per job. The first build takes most of that;
+# the compiler cache saved at the end makes later builds faster. If a build is cut off by the time limit, run it
+# again: it continues with the cache from the first attempt.
+name: Build OS
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Model (grouper = Wi-Fi, tilapia = 3G)
+        type: choice
+        options: [grouper, tilapia, both]
+        default: grouper
+      phonebox_version:
+        description: PhoneBox release to include (empty = the pinned version, or "latest")
+        type: string
+        default: ""
+      build_type:
+        description: Build type
+        type: choice
+        options: [userdebug, user]
+        default: userdebug
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-os-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  devices:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.pick.outputs.list }}
+    steps:
+      - id: pick
+        env:
+          DEVICE: ${{ inputs.device }}
+        run: |
+          case "${DEVICE:-both}" in
+            grouper) echo 'list=["grouper"]' ;;
+            tilapia) echo 'list=["tilapia"]' ;;
+            *)       echo 'list=["grouper","tilapia"]' ;;
+          esac >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: devices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON(needs.devices.outputs.list) }}
+    env:
+      BUILD_ROOT: /home/runner/build
+    steps:
+      # The build needs about 80 GB; a runner has about 14 GB free. Remove the preinstalled SDKs and join the
+      # free space of both disks into one volume.
+      - name: Make disk space
+        uses: easimon/maximize-build-space@v10
+        with:
+          build-mount-path: /home/runner/build
+          root-reserve-mb: 12288
+          swap-size-mb: 8192
+          remove-dotnet: "true"
+          remove-android: "true"
+          remove-haskell: "true"
+          remove-codeql: "true"
+          remove-docker-images: "true"
+
+      - uses: actions/checkout@v7
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/build/ccache
+          key: ccache-${{ matrix.device }}-${{ github.run_id }}
+          restore-keys: ccache-${{ matrix.device }}-
+
+      - name: Build environment image
+        run: docker build -t phonebox-os-builder scripts
+
+      - name: Build PhoneBox OS (${{ matrix.device }})
+        timeout-minutes: 330
+        env:
+          DEVICE: ${{ matrix.device }}
+          PHONEBOX_VERSION: ${{ inputs.phonebox_version }}
+          BUILD_TYPE: ${{ inputs.build_type || 'userdebug' }}
+        run: |
+          mkdir -p "$BUILD_ROOT/src" "$BUILD_ROOT/ccache"
+          df -h "$BUILD_ROOT"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE":/phonebox-os \
+            -v "$BUILD_ROOT/src":/src \
+            -v "$BUILD_ROOT/ccache":/ccache \
+            -e SRC_DIR=/src -e CCACHE_DIR=/ccache -e CCACHE_SIZE=4G -e CCACHE_COMPRESS=1 \
+            -e JOBS=4 -e PHONEBOX_VERSION -e BUILD_TYPE \
+            phonebox-os-builder /phonebox-os/scripts/build.sh "$DEVICE"
+
+      - name: Disk usage
+        if: always()
+        run: |
+          df -h "$BUILD_ROOT" || true
+          sudo chown -R "$(id -u):$(id -g)" "$BUILD_ROOT/ccache" "$GITHUB_WORKSPACE" || true
+
+      # Saved even when the build failed or ran out of time, so the next attempt is faster.
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: /home/runner/build/ccache
+          key: ccache-${{ matrix.device }}-${{ github.run_id }}
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: phonebox-os-${{ matrix.device }}
+          path: |
+            out/lineage-14.1-*.zip
+            out/lineage-14.1-*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: phonebox-os-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+          body: |
+            PhoneBox OS for the Nexus 7 (2012). Flash the zip for your model from TWRP:
+            `phonebox_grouper` for Wi-Fi, `phonebox_tilapia` for 3G. See docs/INSTALL.md.

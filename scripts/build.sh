@@ -10,6 +10,8 @@
 #   PHONEBOX_VERSION   PhoneBox release to include: a version number or "latest" (default: the pinned one)
 #   SKIP_SYNC=1   do not run repo sync again (faster rebuilds after you only changed vendor/phonebox)
 #   BUILD_TYPE    userdebug (default) or user
+#   REPO_GROUPS   repo manifest groups (default: default,-darwin,-mips: skips macOS and MIPS prebuilts, ~5 GB)
+#   CCACHE_SIZE   compiler cache size limit (default: 50G)
 #
 # Run it inside the Docker image from scripts/Dockerfile (see docs/BUILD.md); a modern host distribution
 # will not build Android 7 out of the box.
@@ -34,7 +36,7 @@ step() { printf '\n==> %s\n' "$*"; }
 
 step "PhoneBox app"
 if [ -n "${PHONEBOX_VERSION:-}" ] || [ ! -f "$here/prebuilt/PhoneBox/PhoneBox.apk" ]; then
-  "$here/scripts/fetch-phonebox.sh" ${PHONEBOX_VERSION:-}
+  "$here/scripts/fetch-phonebox.sh" "${PHONEBOX_VERSION:-}"
 else
   echo "using prebuilt/PhoneBox/PhoneBox.apk ($(cat "$here/prebuilt/PhoneBox/VERSION" 2>/dev/null || echo unknown version))"
 fi
@@ -45,7 +47,8 @@ cd "$src"
 if [ "${SKIP_SYNC:-0}" != 1 ]; then
   step "LineageOS 14.1 sources in $src"
   if [ ! -d .repo ]; then
-    repo init -u https://github.com/LineageOS/android.git -b cm-14.1 --depth=1 --git-lfs
+    repo init -u https://github.com/LineageOS/android.git -b cm-14.1 --depth=1 --git-lfs \
+        -g "${REPO_GROUPS:-default,-darwin,-mips}"
   fi
   mkdir -p .repo/local_manifests
   cp "$here/manifests/phonebox-os.xml" .repo/local_manifests/phonebox-os.xml
@@ -71,10 +74,15 @@ set +u
 source build/envsetup.sh
 lunch "lineage_phonebox_$device-$build_type"
 set -u
-ccache -M 50G >/dev/null 2>&1 || true
+# The tree's own ccache binary, so the size limit is set in the format the build uses.
+ccache_bin=prebuilts/misc/linux-x86/ccache/ccache
+[ -x "$ccache_bin" ] || ccache_bin=ccache
+"$ccache_bin" -M "${CCACHE_SIZE:-50G}" >/dev/null 2>&1 || true
 mka -j"$jobs" bacon
 
-zip="$(ls -t "out/target/product/$device"/lineage-14.1-*-phonebox_"$device".zip | head -1)"
+zip="$(find "out/target/product/$device" -maxdepth 1 -name "lineage-14.1-*-phonebox_$device.zip" -printf '%T@ %p\n' \
+  | sort -rn | head -1 | cut -d' ' -f2-)"
+[ -n "$zip" ] || { echo "no zip was produced in out/target/product/$device" >&2; exit 1; }
 mkdir -p "$here/out"
 cp "$zip" "$here/out/"
 (cd "$here/out" && sha256sum "$(basename "$zip")" > "$(basename "$zip").sha256")

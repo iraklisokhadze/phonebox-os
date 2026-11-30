@@ -91,4 +91,3 @@ available from **Settings › Apps › BoxHome**, or by switching the home app b
    `lineageos_grouper_defconfig`. It needs a kernel config fragment (`TARGET_KERNEL_ADDITIONAL_CONFIG`) and a
    `zramsize` entry in the fstab.
 4. A boot animation and wallpaper colour for PhoneBox OS.
-5. A GitHub Actions workflow that at least builds BoxHome. A full system build does not fit on GitHub's runners.

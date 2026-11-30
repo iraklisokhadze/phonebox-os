@@ -30,6 +30,7 @@ the tablet starts*, and a plain grid of the installed apps. Tap an app to open i
        phonebox-os-builder /phonebox-os/scripts/build.sh grouper
    ```
    The output is `out/lineage-14.1-<date>-UNOFFICIAL-phonebox_grouper.zip`.
+   Or let GitHub build it: **Actions › Build OS › Run workflow** ([details](docs/BUILD.md#building-on-github-actions)).
 2. **Install** it on the tablet with TWRP: [docs/INSTALL.md](docs/INSTALL.md).
 3. **Connect PhoneBox**: install the PhoneBox desktop agent on your computer
    ([PhoneBox quick start](https://github.com/ersinkoc/phonebox#quick-start)) and pair the tablet over USB or Wi-Fi.
@@ -43,7 +44,8 @@ the tablet starts*, and a plain grid of the installed apps. Tap an app to open i
 | `prebuilt/PhoneBox/` | PhoneBox as a system app; `scripts/fetch-phonebox.sh` downloads and verifies the APK |
 | `overlay/` | Changed system defaults (unknown sources, animation speed, screen timeout) |
 | `manifests/` | The Nexus 7 device, kernel and driver sources added to the LineageOS manifest |
-| `scripts/` | `build.sh`, `fetch-phonebox.sh` and the `Dockerfile` of the build environment |
+| `scripts/` | `build.sh`, `fetch-phonebox.sh`, `build-boxhome-apk.sh` and the `Dockerfile` of the build environment |
+| `.github/workflows/` | **Checks** on every push, **Build OS** on demand or for a `v*` tag |
 | `docs/` | Build, install and design notes |
 
 ## Status

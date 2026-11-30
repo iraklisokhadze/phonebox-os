@@ -39,6 +39,22 @@ out/lineage-14.1-<date>-UNOFFICIAL-phonebox_grouper.zip.sha256
 
 Next: [install it](INSTALL.md).
 
+## Building on GitHub Actions
+
+You don't need your own Linux PC: the repository has two workflows.
+
+- **Checks** (`.github/workflows/checks.yml`) runs on every push: shellcheck, XML checks, and a standalone build of
+  the BoxHome home screen. The `BoxHome-debug` APK is attached to the run and installs on any Android 7+ device for
+  a quick look.
+- **Build OS** (`.github/workflows/build-os.yml`) builds the full system. Start it from **Actions › Build OS › Run
+  workflow** and choose the model, or push a tag (`git tag v0.1.0 && git push origin v0.1.0`) to build both models
+  and publish them as a GitHub release. The zip is attached to the run under **Artifacts** for 14 days.
+
+The full build is at the edge of what a free GitHub runner can do: 4 CPUs, 16 GB RAM, about 80 GB of disk after
+the workflow removes the preinstalled SDKs, and a 6-hour limit per job. The first build can run out of time. The
+compiler cache is saved even then, so **run the workflow again** and the next attempt continues from where the
+cache left off. Later builds take 2–3 hours.
+
 ## Options
 
 Pass them with `-e NAME=value` on `docker run`:
@@ -49,6 +65,8 @@ Pass them with `-e NAME=value` on `docker run`:
 | `SKIP_SYNC=1` | off | Skip `repo sync`: use it when you only changed files in this repository |
 | `JOBS` | all CPUs | Parallel jobs; lower it if the build runs out of memory |
 | `BUILD_TYPE` | `userdebug` | `user` for a locked-down build without root over adb |
+| `REPO_GROUPS` | `default,-darwin,-mips` | Manifest groups to download; the default skips the macOS and MIPS prebuilts |
+| `CCACHE_SIZE` | `50G` | Compiler cache size limit |
 
 ## What the script does
 

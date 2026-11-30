@@ -1,0 +1,37 @@
+# Quick checks on every push and pull request (a few minutes): scripts, XML files and the BoxHome home screen.
+# The full system build is in build-os.yml.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Shell scripts
+        run: shellcheck scripts/*.sh
+
+      - name: XML files
+        run: |
+          sudo apt-get install -y --no-install-recommends libxml2-utils >/dev/null
+          find . -name '*.xml' -not -path './.git/*' -print0 | xargs -0 xmllint --noout
+
+      - name: Build BoxHome APK
+        run: scripts/build-boxhome-apk.sh
+
+      - name: Upload BoxHome APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: BoxHome-debug
+          path: out/BoxHome-debug.apk
+          retention-days: 14
