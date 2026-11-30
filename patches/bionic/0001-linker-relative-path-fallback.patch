@@ -1,0 +1,32 @@
+linker: search the library paths for relative paths on 32-bit again
+
+NVIDIA's Tegra 3 EGL driver (libEGL_tegra.so, via NvOsLibraryLoad) loads
+its OpenGL ES libraries with dlopen("egl/libGLESv2_tegra.so"). Android 6
+and earlier fell through to the library search paths for names with a
+slash on 32-bit ("nvidia binary blobs (at least) rely on this
+behavior"); Android 7 only opens them relative to the current directory.
+SurfaceFlinger then fails with "EGLContext creation failed" and the
+Nexus 7 (2012) never gets past the boot logo. Restore the fallback for
+relative paths on 32-bit.
+
+diff --git a/linker/linker.cpp b/linker/linker.cpp
+index ef31dae..0c8804d 100644
+--- a/linker/linker.cpp
++++ b/linker/linker.cpp
+@@ -1693,7 +1693,16 @@ static int open_library(android_namespace_t* ns,
+       }
+     }
+ 
++#if defined(__LP64__)
+     return fd;
++#else
++    // NVIDIA's Tegra blobs dlopen() relative paths such as "egl/libGLESv2_tegra.so" and expect them
++    // to be found under the library search paths. Android 6 and earlier fell through to that search
++    // on 32-bit; keep doing so for relative paths that were not found from the current directory.
++    if (fd != -1 || name[0] == '/') {
++      return fd;
++    }
++#endif
+   }
+ 
+   // Otherwise we try LD_LIBRARY_PATH first, and fall back to the default library path

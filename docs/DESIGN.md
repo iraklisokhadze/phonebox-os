@@ -100,6 +100,13 @@ so init looked for `init.unknown.rc` and `fstab.unknown`, mounted nothing and st
 `patches/device/asus/grouper/0003` adds `androidboot.hardware=grouper`; `scripts/inspect-bootimg.py`
 fails the build when it is missing.
 
+## NVIDIA graphics driver
+
+The Tegra 3 EGL driver loads its OpenGL ES libraries with `dlopen("egl/libGLESv2_tegra.so")`. Android 6
+and earlier searched the library paths for such relative names on 32-bit devices; Android 7 opens them
+only relative to the current directory, so SurfaceFlinger failed with "EGLContext creation failed" and
+the boot logo never went away. `patches/bionic` restores the old fallback for 32-bit relative paths.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
