@@ -114,6 +114,14 @@ image with dex2oat on every start. On 1 GB of RAM that never finished: zygote re
 animation ran forever. `patches/device/asus/grouper/0004` precompiles the boot image (position-independent,
 used straight from /system); apps are still compiled on the device. `build.sh` checks that it is there.
 
+## Storage
+
+The grouper tree's init script still set up Android 4.4-style emulated storage
+(`EMULATED_STORAGE_TARGET=/storage/emulated`, `/storage/emulated/legacy`, FUSE `sdcard` services). On Android 7
+vold does this, and ART's zygote tried to mount a tmpfs on the old path and failed, so Android never started.
+`patches/device/asus/grouper/0005` removes that block; USB OTG drives still mount through `voldmanaged` in
+`fstab.grouper`.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
