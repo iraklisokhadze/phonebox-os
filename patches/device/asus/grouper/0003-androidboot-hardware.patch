@@ -1,0 +1,24 @@
+grouper: pass androidboot.hardware=grouper to the kernel
+
+Android 7's init sets ro.hardware only from androidboot.hardware; Android
+6 also read the Hardware line of /proc/cpuinfo. Without it init looks for
+/init.unknown.rc and /fstab.unknown, mounts nothing and the device stays
+on the boot logo. Both grouper and tilapia install init.grouper.rc and
+fstab.grouper.
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index 3d21414..d19f392 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -64,6 +64,11 @@ WIFI_DRIVER_FW_PATH_STA     := "/vendor/firmware/fw_bcmdhd.bin"
+ WIFI_DRIVER_FW_PATH_AP      := "/vendor/firmware/fw_bcmdhd_apsta.bin"
+ 
+ TARGET_BOOTLOADER_BOARD_NAME := grouper
++
++# Android 7's init takes the hardware name only from androidboot.hardware (Android 6 read /proc/cpuinfo).
++# Without it init looks for init.unknown.rc and fstab.unknown, mounts nothing and hangs at the boot logo.
++# grouper and tilapia both install init.grouper.rc and fstab.grouper.
++BOARD_KERNEL_CMDLINE += androidboot.hardware=grouper
+ TARGET_NO_BOOTLOADER := true
+ 
+ BOARD_USES_GENERIC_AUDIO := false

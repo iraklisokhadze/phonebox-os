@@ -8,6 +8,8 @@ Exits with an error if the kernel would overwrite the ramdisk while it boots: a 
 at its load address and first moves itself past the end of the unpacked kernel, so the unpacked kernel
 plus the zImage must fit below the ramdisk. On the Nexus 7 (2012) a kernel that does not fit panics with
 "Initramfs unpacking failed: junk in compressed archive".
+Also exits with an error if the kernel command line has no androidboot.hardware=, which Android 7's init
+needs to find the device's init.<hardware>.rc and fstab.<hardware>.
 """
 import gzip
 import lzma
@@ -70,6 +72,9 @@ def main(path):
         print(f"linux version     {line}")
     if needed > gap:
         sys.exit("ERROR: the unpacking kernel would overwrite the ramdisk and the device would not boot")
+    if "androidboot.hardware=" not in cmdline:
+        sys.exit("ERROR: no androidboot.hardware= in the kernel command line; Android 7's init would look for "
+                 "init.unknown.rc and fstab.unknown and hang at the boot logo")
 
 
 def unpack_zimage(kernel):

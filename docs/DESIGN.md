@@ -92,6 +92,14 @@ ioctl extended-permission statements (`allowxperm`, `neverallowxperm`) that vers
 ioctl access then falls back to the plain `ioctl` permission, as before Android 7. `build.sh` checks the
 version of every built policy.
 
+## Hardware name
+
+Android 7's init takes the device's hardware name only from the kernel command line
+(`androidboot.hardware=`); Android 6 also read `/proc/cpuinfo`. The cm-14.1 grouper tree does not set it,
+so init looked for `init.unknown.rc` and `fstab.unknown`, mounted nothing and stayed on the boot logo.
+`patches/device/asus/grouper/0003` adds `androidboot.hardware=grouper`; `scripts/inspect-bootimg.py`
+fails the build when it is missing.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
