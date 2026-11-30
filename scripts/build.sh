@@ -73,11 +73,11 @@ mkdir -p device/phonebox
 cp -R "$here"/device/phonebox_* device/phonebox/
 
 step "Build lineage_phonebox_$device-$build_type"
+# envsetup.sh and its functions (lunch, mka) read unset variables, so strict mode stays off from here on.
 set +u
 # shellcheck disable=SC1091
 source build/envsetup.sh
 lunch "lineage_phonebox_$device-$build_type"
-set -u
 # The tree's own ccache binary, so the size limit is set in the format the build uses.
 ccache_bin=prebuilts/misc/linux-x86/ccache/ccache
 [ -x "$ccache_bin" ] || ccache_bin=ccache
