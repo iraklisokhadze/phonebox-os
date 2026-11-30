@@ -107,6 +107,13 @@ zip="$(find "out/target/product/$device" -maxdepth 1 -name "lineage-14.1-*-phone
 step "Check boot.img"
 # Fails if the kernel would overwrite the ramdisk while it unpacks (the device would not boot).
 python3 "$here/scripts/inspect-bootimg.py" "out/target/product/$device/boot.img"
+# The Nexus 7 (2012) kernel loads SELinux policy versions up to 26; init reboots into recovery otherwise.
+policyvers="$(od -A n -t u4 -j 16 -N 4 "out/target/product/$device/root/sepolicy" | tr -d ' ')"
+echo "sepolicy version  $policyvers (kernel accepts 15-26)"
+if [ "$policyvers" -gt 26 ]; then
+  echo "ERROR: sepolicy version $policyvers is newer than the kernel can load" >&2
+  exit 1
+fi
 
 mkdir -p "$here/out"
 cp "$zip" "$here/out/"

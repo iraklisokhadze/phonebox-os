@@ -83,6 +83,15 @@ zImage must fit in those 16 MiB, or the ramdisk is overwritten and the kernel pa
 gzip-compressed (5.2 MiB) it does not fit, so `patches/kernel/asus/grouper` switches it to LZMA. `build.sh`
 runs `scripts/inspect-bootimg.py` on every build and fails if the layout does not fit.
 
+## SELinux policy version
+
+Android 7 builds its SELinux policy as version 30. The grouper 3.1 kernel only loads versions 15-26, so
+init stops with "policydb version 30 does not match my version range 15-26" and reboots into recovery.
+`patches/device/asus/grouper` sets `POLICYVERS := 26`, and `patches/system/sepolicy` drops the
+ioctl extended-permission statements (`allowxperm`, `neverallowxperm`) that version 26 cannot express;
+ioctl access then falls back to the plain `ioctl` permission, as before Android 7. `build.sh` checks the
+version of every built policy.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

@@ -1,0 +1,58 @@
+sepolicy: support kernels that only load policy versions below 30
+
+Android 7 builds the policy as version 30, which adds ioctl extended
+permissions (allowxperm). The Nexus 7 (2012) kernel (3.1) only loads
+versions 15-26, so init fails with "policydb version 30 does not match my
+version range 15-26" and reboots into recovery. When a board sets
+POLICYVERS below 30, drop the allowxperm and neverallowxperm statements
+so the policy compiles at that version; ioctl access then falls back to
+the plain ioctl permission.
+
+diff --git a/Android.mk b/Android.mk
+index 2a59d52..9f5c706 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -7,6 +7,16 @@ include $(CLEAR_VARS)
+ # Must be within the compatibility range reported by checkpolicy -V.
+ POLICYVERS ?= 30
+ 
++# Policy versions before 30 have no ioctl extended permissions. Kernels that only load those (for example
++# 3.1 on the Nexus 7 2012, which accepts 15-26) set POLICYVERS in BoardConfig.mk; the allowxperm and
++# neverallowxperm statements are then dropped from the policy, leaving ioctl access to the plain ioctl
++# permission as before Android 7.
++ifneq ($(filter 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29,$(POLICYVERS)),)
++  strip_xperms := | perl -0pe 's/^(never)?allowxperm\b[^;]*;//mg'
++else
++  strip_xperms :=
++endif
++
+ MLS_SENS=1
+ MLS_CATS=1024
+ 
+@@ -98,7 +108,7 @@ $(sepolicy_policy.conf): $(call build_policy, $(sepolicy_build_files))
+ 		-D target_has_legacy_camera_hal1=$(TARGET_HAS_LEGACY_CAMERA_HAL1) \
+ 		-D target_needs_platform_text_relocations=$(TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS) \
+ 		-D shipping_build=$(CYNGN_TARGET) \
+-		-s $^ > $@
++		-s $^ $(strip_xperms) > $@
+ 	$(hide) sed '/dontaudit/d' $@ > $@.dontaudit
+ 
+ $(LOCAL_BUILT_MODULE): $(sepolicy_policy.conf) $(HOST_OUT_EXECUTABLES)/checkpolicy $(HOST_OUT_EXECUTABLES)/sepolicy-analyze
+@@ -138,7 +148,7 @@ $(sepolicy_policy_recovery.conf): $(call build_policy, $(sepolicy_build_files))
+ 		-D target_build_variant=$(TARGET_BUILD_VARIANT) \
+ 		-D target_recovery=true \
+ 		-D target_needs_platform_text_relocations=$(TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS) \
+-		-s $^ > $@
++		-s $^ $(strip_xperms) > $@
+ 
+ $(LOCAL_BUILT_MODULE): $(sepolicy_policy_recovery.conf) $(HOST_OUT_EXECUTABLES)/checkpolicy $(HOST_OUT_EXECUTABLES)/sepolicy-analyze
+ 	@mkdir -p $(dir $@)
+@@ -174,7 +184,7 @@ $(LOCAL_BUILT_MODULE): $(exp_sepolicy_build_files)
+ 	mkdir -p $(dir $@)
+ 	$(hide) m4 -D mls_num_sens=$(PRIVATE_MLS_SENS) -D mls_num_cats=$(PRIVATE_MLS_CATS) \
+ 		-D target_build_variant=user \
+-		-s $^ > $@
++		-s $^ $(strip_xperms) > $@
+ 	$(hide) sed '/dontaudit/d' $@ > $@.dontaudit
+ 
+ built_general_sepolicy.conf := $(LOCAL_BUILT_MODULE)

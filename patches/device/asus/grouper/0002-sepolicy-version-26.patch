@@ -1,0 +1,16 @@
+grouper: build the SELinux policy as version 26
+
+The grouper 3.1 kernel only loads policy versions 15-26; with Android 7's
+default of 30, init cannot load the policy and reboots into recovery.
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index ac12aaa..3d21414 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -97,3 +97,6 @@ TARGET_KERNEL_CONFIG := lineageos_grouper_defconfig
+ TARGET_RUNNING_WITHOUT_SYNC_FRAMEWORK := true
+ 
+ BOARD_SEPOLICY_DIRS += device/asus/grouper/sepolicy
++
++# The 3.1 kernel loads SELinux policy versions 15-26 only (Android 7 defaults to 30).
++POLICYVERS := 26
