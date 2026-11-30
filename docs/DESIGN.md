@@ -107,6 +107,13 @@ and earlier searched the library paths for such relative names on 32-bit devices
 only relative to the current directory, so SurfaceFlinger failed with "EGLContext creation failed" and
 the boot logo never went away. `patches/bionic` restores the old fallback for 32-bit relative paths.
 
+## Precompiled framework
+
+LineageOS 14.1 leaves build-time compilation (dexpreopt) off, so the tablet compiled the framework's boot
+image with dex2oat on every start. On 1 GB of RAM that never finished: zygote restarted and the boot
+animation ran forever. `patches/device/asus/grouper/0004` precompiles the boot image (position-independent,
+used straight from /system); apps are still compiled on the device. `build.sh` checks that it is there.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

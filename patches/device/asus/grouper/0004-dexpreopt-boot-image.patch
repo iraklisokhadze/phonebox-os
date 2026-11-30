@@ -1,0 +1,27 @@
+grouper: compile the boot image at build time
+
+LineageOS 14.1 comments out the dexpreopt defaults, so the Nexus 7
+compiled the whole framework (boot.oat) with dex2oat on the device at
+every start. On the 1 GB Tegra 3 that took long and used ~230 MB, and
+zygote kept restarting without finishing, leaving the boot animation
+running forever. Preopt only the boot image (PIC, usable from /system);
+it fits in the ~200 MB free on the system partition.
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index d19f392..b2cf336 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -69,6 +69,13 @@ TARGET_BOOTLOADER_BOARD_NAME := grouper
+ # Without it init looks for init.unknown.rc and fstab.unknown, mounts nothing and hangs at the boot logo.
+ # grouper and tilapia both install init.grouper.rc and fstab.grouper.
+ BOARD_KERNEL_CMDLINE += androidboot.hardware=grouper
++
++# Compile the framework (boot image) at build time. LineageOS 14.1 leaves dexpreopt off, so the tablet
++# compiled it on every start: slow and memory-hungry on 1 GB, and zygote kept restarting before it
++# finished. PIC lets the image be used straight from /system without a copy in /data.
++WITH_DEXPREOPT := true
++WITH_DEXPREOPT_BOOT_IMG_ONLY := true
++WITH_DEXPREOPT_PIC := true
+ TARGET_NO_BOOTLOADER := true
+ 
+ BOARD_USES_GENERIC_AUDIO := false

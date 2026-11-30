@@ -115,6 +115,14 @@ if [ "$policyvers" -gt 26 ]; then
   exit 1
 fi
 
+# The framework must be precompiled at build time (dexpreopt); compiling it on the 1 GB tablet never finished.
+bootoat="out/target/product/$device/system/framework/arm/boot.oat"
+if [ ! -f "$bootoat" ]; then
+  echo "ERROR: $bootoat is missing; the framework was not precompiled" >&2
+  exit 1
+fi
+echo "boot image        $(du -h "$bootoat" | cut -f1) $bootoat"
+
 mkdir -p "$here/out"
 cp "$zip" "$here/out/"
 (cd "$here/out" && sha256sum "$(basename "$zip")" > "$(basename "$zip").sha256")
