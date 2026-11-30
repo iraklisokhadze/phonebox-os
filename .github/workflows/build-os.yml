@@ -95,12 +95,15 @@ jobs:
           PHONEBOX_VERSION: ${{ inputs.phonebox_version }}
           BUILD_TYPE: ${{ inputs.build_type || 'userdebug' }}
         run: |
-          mkdir -p "$BUILD_ROOT/src" "$BUILD_ROOT/ccache"
-          df -h "$BUILD_ROOT"
+          mkdir -p "$BUILD_ROOT/src" "$BUILD_ROOT/ccache" "$BUILD_ROOT/tmp"
+          df -h / "$BUILD_ROOT"
+          # /tmp (Jack's scratch space) goes on the build volume too: the root disk is kept small and also has
+          # to hold the compiler cache archive at the end.
           docker run --rm \
             -v "$GITHUB_WORKSPACE":/phonebox-os \
             -v "$BUILD_ROOT/src":/src \
             -v "$BUILD_ROOT/ccache":/ccache \
+            -v "$BUILD_ROOT/tmp":/tmp \
             -e SRC_DIR=/src -e CCACHE_DIR=/ccache -e CCACHE_SIZE=4G -e CCACHE_COMPRESS=1 \
             -e JOBS=4 -e PHONEBOX_VERSION -e BUILD_TYPE \
             phonebox-os-builder /phonebox-os/scripts/build.sh "$DEVICE"
@@ -108,7 +111,11 @@ jobs:
       - name: Disk usage
         if: always()
         run: |
-          df -h "$BUILD_ROOT" || true
+          # Room on the root disk for the compiler cache archive.
+          docker system prune -af >/dev/null || true
+          sudo rm -rf "$BUILD_ROOT/tmp" || true
+          df -h / "$BUILD_ROOT" || true
+          du -sh "$BUILD_ROOT/ccache" || true
           sudo chown -R "$(id -u):$(id -g)" "$BUILD_ROOT/ccache" "$GITHUB_WORKSPACE" || true
 
       # Saved even when the build failed or ran out of time, so the next attempt is faster.

@@ -1,0 +1,18 @@
+nvidia/grouper: build keystore.grouper with the Android 7 clang
+
+keymaster_grouper.cpp initialises its HAL module struct with GNU old-style
+"field:" designators, which -Werror turns into errors (-Wgnu-designator).
+
+diff --git a/grouper/keymaster/Android.mk b/grouper/keymaster/Android.mk
+index 2e88dc3..b45d891 100644
+--- a/grouper/keymaster/Android.mk
++++ b/grouper/keymaster/Android.mk
+@@ -32,6 +32,8 @@ LOCAL_C_INCLUDES := \
+ 	$(LOCAL_PATH)/../security/tf_sdk/include
+ 
+ LOCAL_CFLAGS := -fvisibility=hidden -Wall -Werror
++# The HAL module struct uses GNU "field:" designators, an error with the Android 7 clang.
++LOCAL_CFLAGS += -Wno-gnu-designator
+ 
+ LOCAL_SHARED_LIBRARIES := libcutils liblog libcrypto libtf_crypto_sst
+ 
