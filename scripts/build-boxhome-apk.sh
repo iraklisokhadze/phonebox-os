@@ -13,7 +13,10 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 
 platform="$(find "$sdk/platforms" -mindepth 1 -maxdepth 1 -name 'android-[0-9]*' | sort -V | tail -1)"
 tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
-[ -f "$platform/android.jar" ] && [ -x "$tools/aapt2" ] || { echo "no SDK platform or build-tools in $sdk" >&2; exit 1; }
+if [ ! -f "$platform/android.jar" ] || [ ! -x "$tools/aapt2" ]; then
+  echo "no SDK platform or build-tools in $sdk" >&2
+  exit 1
+fi
 jar="$platform/android.jar"
 echo "using $(basename "$platform"), build-tools $(basename "$tools")"
 
