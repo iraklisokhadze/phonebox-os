@@ -1,0 +1,24 @@
+grouper: compress the kernel with LZMA
+
+With gzip, this kernel's zImage is 5.2 MiB and unpacks to 11.0 MiB. While
+unpacking, the zImage moves itself past the end of the unpacked kernel,
+16.2 MiB from the load address, but the Nexus 7 bootloader puts the
+ramdisk 16 MiB after it. The zImage overwrites the start of the ramdisk
+and the kernel panics: "Initramfs unpacking failed: junk in compressed
+archive". LZMA shrinks the zImage to about 3.5 MiB, so it stays clear.
+
+diff --git a/arch/arm/configs/lineageos_grouper_defconfig b/arch/arm/configs/lineageos_grouper_defconfig
+index 6bb1b3a..2566ab0 100644
+--- a/arch/arm/configs/lineageos_grouper_defconfig
++++ b/arch/arm/configs/lineageos_grouper_defconfig
+@@ -43,8 +43,8 @@ CONFIG_LOCALVERSION_AUTO=y
+ CONFIG_HAVE_KERNEL_GZIP=y
+ CONFIG_HAVE_KERNEL_LZMA=y
+ CONFIG_HAVE_KERNEL_LZO=y
+-CONFIG_KERNEL_GZIP=y
+-# CONFIG_KERNEL_LZMA is not set
++# CONFIG_KERNEL_GZIP is not set
++CONFIG_KERNEL_LZMA=y
+ # CONFIG_KERNEL_LZO is not set
+ CONFIG_DEFAULT_HOSTNAME="(none)"
+ CONFIG_SWAP=y

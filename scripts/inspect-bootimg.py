@@ -3,9 +3,14 @@
 whether the ramdisk is a clean gzip stream, and the size of the kernel once the zImage unpacks itself.
 
     scripts/inspect-bootimg.py boot.img
+
+Exits with an error if the kernel would overwrite the ramdisk while it boots: a zImage unpacks the kernel
+at its load address and first moves itself past the end of the unpacked kernel, so the unpacked kernel
+plus the zImage must fit below the ramdisk. On the Nexus 7 (2012) a kernel that does not fit panics with
+"Initramfs unpacking failed: junk in compressed archive".
 """
 import gzip
-import io
+import lzma
 import struct
 import sys
 import zlib
@@ -49,16 +54,37 @@ def main(path):
         print(f"ramdisk gzip      ERROR {e}")
 
     # zImage: find the embedded gzip payload and unpack it to get the real kernel size.
-    i = kernel.find(b"\x1f\x8b\x08")
-    if i < 0:
-        print("kernel            no gzip payload found (not a gzip zImage?)")
-        return
-    image = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(kernel[i:])
+    image = unpack_zimage(kernel)
+    if image is None:
+        sys.exit("kernel            could not find the compressed kernel inside the zImage")
+    i = image[1]
+    image = image[0]
     print(f"kernel unpacked   {len(image)} bytes ({len(image) / 2**20:.1f} MiB), payload at +{i}")
+    gap = ramdisk_addr - kernel_addr
+    # The relocated zImage also needs room for its stack and heap; keep 256 KiB in hand.
+    needed = len(image) + kernel_size + 256 * 1024
+    print(f"needed below ramdisk {needed / 2**20:.2f} MiB of {gap / 2**20:.2f} MiB")
     v = image.find(b"Linux version ")
     if v >= 0:
         line = image[v:image.index(b"\n", v)].decode(errors="replace")
         print(f"linux version     {line}")
+    if needed > gap:
+        sys.exit("ERROR: the unpacking kernel would overwrite the ramdisk and the device would not boot")
+
+
+def unpack_zimage(kernel):
+    """Returns (unpacked kernel, payload offset) for a gzip or LZMA zImage, or None."""
+    i = kernel.find(b"\x1f\x8b\x08")
+    if i >= 0:
+        return zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(kernel[i:]), i
+    # LZMA-alone payload: properties byte 0x5d, then a little-endian dictionary size.
+    i = kernel.find(b"\x5d\x00\x00")
+    while i >= 0:
+        try:
+            return lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(kernel[i:]), i
+        except lzma.LZMAError:
+            i = kernel.find(b"\x5d\x00\x00", i + 1)
+    return None
 
 
 if __name__ == "__main__":

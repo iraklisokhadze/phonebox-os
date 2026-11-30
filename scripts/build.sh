@@ -104,6 +104,10 @@ mka -j"$jobs" bacon
 zip="$(find "out/target/product/$device" -maxdepth 1 -name "lineage-14.1-*-phonebox_$device.zip" -printf '%T@ %p\n' \
   | sort -rn | head -1 | cut -d' ' -f2-)"
 [ -n "$zip" ] || { echo "no zip was produced in out/target/product/$device" >&2; exit 1; }
+step "Check boot.img"
+# Fails if the kernel would overwrite the ramdisk while it unpacks (the device would not boot).
+python3 "$here/scripts/inspect-bootimg.py" "out/target/product/$device/boot.img"
+
 mkdir -p "$here/out"
 cp "$zip" "$here/out/"
 (cd "$here/out" && sha256sum "$(basename "$zip")" > "$(basename "$zip").sha256")

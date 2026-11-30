@@ -74,6 +74,15 @@ PhoneBox can also be the home app itself: in PhoneBox, **Settings › Display �
 Android then asks which home to use; pick PhoneBox and *Always* for a kiosk-style panel. **Install APK** stays
 available from **Settings › Apps › BoxHome**, or by switching the home app back.
 
+## Kernel size
+
+The Nexus 7 (2012) bootloader loads the ramdisk 16 MiB after the kernel. A zImage unpacks the kernel at its
+load address and first moves itself past the end of the unpacked kernel, so the unpacked kernel plus the
+zImage must fit in those 16 MiB, or the ramdisk is overwritten and the kernel panics with
+"Initramfs unpacking failed: junk in compressed archive". The LineageOS 14.1 kernel is 11.0 MiB unpacked;
+gzip-compressed (5.2 MiB) it does not fit, so `patches/kernel/asus/grouper` switches it to LZMA. `build.sh`
+runs `scripts/inspect-bootimg.py` on every build and fails if the layout does not fit.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
