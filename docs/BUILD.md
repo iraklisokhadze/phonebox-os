@@ -50,7 +50,7 @@ You don't need your own Linux PC: the repository has two workflows.
   workflow** and choose the model, or push a tag (`git tag v0.1.0 && git push origin v0.1.0`) to build both models
   and publish them as a GitHub release. The zip is attached to the run under **Artifacts** for 14 days.
 
-The full build is at the edge of what a free GitHub runner can do: 4 CPUs, 16 GB RAM, about 80 GB of disk after
+The full build is at the edge of what a free GitHub runner can do: 4 CPUs, 16 GB RAM, about 110 GB of disk after
 the workflow removes the preinstalled SDKs, and a 6-hour limit per job. The first build can run out of time. The
 compiler cache is saved even then, so **run the workflow again** and the next attempt continues from where the
 cache left off. Later builds take 2–3 hours.
