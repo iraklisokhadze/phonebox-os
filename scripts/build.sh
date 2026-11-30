@@ -62,11 +62,25 @@ if [ "$(stat -c %s "$wv" 2>/dev/null || echo 0)" -lt 1000000 ]; then
 fi
 [ "$(stat -c %s "$wv")" -gt 1000000 ] || { echo "$wv is still a Git LFS pointer; install git-lfs" >&2; exit 1; }
 
+step "Patches"
+# patches/<path in the source tree>/*.patch fix the upstream repositories for this build. Each repository is reset
+# first, so running the build again applies them to clean sources.
+while IFS= read -r dir; do
+  rel="${dir#"$here/patches/"}"
+  [ -d "$rel/.git" ] || [ -f "$rel/.git" ] || { echo "patches/$rel: $rel is not a repository in the tree" >&2; exit 1; }
+  git -C "$rel" reset -q --hard
+  git -C "$rel" clean -qfd
+  for patch in "$dir"/*.patch; do
+    echo "$rel: $(basename "$patch")"
+    git -C "$rel" apply "$patch"
+  done
+done < <(find "$here/patches" -name '*.patch' -printf '%h\n' | sort -u)
+
 step "vendor/phonebox and device/phonebox"
 rm -rf vendor/phonebox
 mkdir -p vendor/phonebox
 # Copied, not linked: Android 7's makefile scan does not follow symlinks.
-tar -C "$here" --exclude=.git --exclude=./device --exclude=./out -cf - . | tar -C vendor/phonebox -xf -
+tar -C "$here" --exclude=.git --exclude=./device --exclude=./out --exclude=./patches -cf - . | tar -C vendor/phonebox -xf -
 # LineageOS 14.1 finds lineage_<name> products only as device/*/<name>/lineage.mk.
 rm -rf device/phonebox
 mkdir -p device/phonebox

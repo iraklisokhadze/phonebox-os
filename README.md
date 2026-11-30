@@ -44,6 +44,7 @@ the tablet starts*, and a plain grid of the installed apps. Tap an app to open i
 | `packages/BoxHome/` | The home screen app (Java, no libraries). Its `Android.mk` also lists the apps that are left out |
 | `prebuilt/PhoneBox/` | PhoneBox as a system app; `scripts/fetch-phonebox.sh` downloads and verifies the APK |
 | `overlay/` | Changed system defaults (unknown sources, animation speed, screen timeout) |
+| `patches/` | Fixes for the upstream Nexus 7 sources, applied by `build.sh` after each sync |
 | `manifests/` | The Nexus 7 device, kernel and driver sources added to the LineageOS manifest |
 | `scripts/` | `build.sh`, `fetch-phonebox.sh`, `build-boxhome-apk.sh` and the `Dockerfile` of the build environment |
 | `.github/workflows/` | **Checks** on every push, **Build OS** on demand or for a `v*` tag |

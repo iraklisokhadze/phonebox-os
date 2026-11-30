@@ -1,0 +1,50 @@
+grouper: update the SELinux policy for Android 7.1
+
+The cm-14.1 branch of the grouper tree predates Android 7's policy changes:
+- init_shell was removed from AOSP, so init_shell.te no longer compiles;
+- sdcard_external was renamed vfat;
+- recovery may not mknod or open generic char devices (domain.te neverallows).
+
+diff --git a/sepolicy/init_shell.te b/sepolicy/init_shell.te
+deleted file mode 100644
+index 8b83b9a..0000000
+--- a/sepolicy/init_shell.te
++++ /dev/null
+@@ -1,5 +0,0 @@
+-allow init_shell sysfs_firmware_writable:file w_file_perms;
+-
+-# Kernel bug for Linux < 3.3: sysfs inodes can lose their security context
+-# and revert to the base sysfs type.
+-allow init_shell sysfs:file write;
+diff --git a/sepolicy/recovery.te b/sepolicy/recovery.te
+index 6f20993..bedeeac 100644
+--- a/sepolicy/recovery.te
++++ b/sepolicy/recovery.te
+@@ -4,8 +4,6 @@ recovery_only(`
+   allow recovery rootfs:dir rw_dir_perms;
+   allow recovery rootfs:file create_file_perms;
+   allow recovery sysfs_devices_system_cpu:file rw_file_perms;
+-  allow recovery self:capability mknod;
+   allow recovery usbfs:dir rw_dir_perms;
+-  allow recovery device:chr_file create_file_perms;
+ ')
+ 
+diff --git a/sepolicy/sensors_config.te b/sepolicy/sensors_config.te
+index 1a42a44..820a73d 100644
+--- a/sepolicy/sensors_config.te
++++ b/sepolicy/sensors_config.te
+@@ -13,11 +13,11 @@ allow sensors_config system_file:file execute_no_trans;
+ 
+ # Mount /dev/block/platform/sdhci-tegra.3/by-name/PER
+ allow sensors_config sensors_data_file:dir mounton;
+-allow sensors_config sdcard_external:filesystem { mount unmount };
+-allow sensors_config { sdcard_external block_device }:dir search;
++allow sensors_config vfat:filesystem { mount unmount };
++allow sensors_config { vfat block_device }:dir search;
+ 
+ # Read from the mounted PER partition
+-allow sensors_config sdcard_external:file r_file_perms;
++allow sensors_config vfat:file r_file_perms;
+ 
+ # Need to chmod and chown files (/data/lightsensor, /data/sensors)
+ allow sensors_config self:capability { chown fowner };

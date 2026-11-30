@@ -6,6 +6,12 @@
   <project path="device/asus/grouper" name="LineageOS/android_device_asus_grouper" remote="github" revision="cm-14.1" />
   <project path="device/asus/tilapia" name="LineageOS/android_device_asus_tilapia" remote="github" revision="cm-14.1" />
   <project path="kernel/asus/grouper" name="LineageOS/android_kernel_asus_grouper" remote="github" revision="cm-14.1" />
-  <!-- Proprietary drivers (Tegra 3 graphics, Wi-Fi, camera, sensors) extracted from the stock firmware -->
+  <!-- Proprietary drivers extracted from the stock firmware. vendor/asus/grouper/device-vendor.mk pulls in the
+       others: Broadcom (Wi-Fi, Bluetooth), NVIDIA (Tegra 3 graphics, video), InvenSense (motion sensors) and
+       Widevine (DRM). -->
   <project path="vendor/asus" name="TheMuppets/proprietary_vendor_asus" remote="github" revision="cm-14.1" />
+  <project path="vendor/broadcom" name="TheMuppets/proprietary_vendor_broadcom" remote="github" revision="cm-14.1" />
+  <project path="vendor/nvidia" name="TheMuppets/proprietary_vendor_nvidia" remote="github" revision="cm-14.1" />
+  <project path="vendor/invensense" name="TheMuppets/proprietary_vendor_invensense" remote="github" revision="cm-14.1" />
+  <project path="vendor/widevine" name="TheMuppets/proprietary_vendor_widevine" remote="github" revision="cm-14.1" />
 </manifest>
