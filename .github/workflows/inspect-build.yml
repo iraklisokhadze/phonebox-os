@@ -1,0 +1,42 @@
+# Unpacks a finished Build OS run's zip and prints what is inside its boot.img: load addresses, kernel and
+# ramdisk sizes, and whether the ramdisk unpacks cleanly. For debugging a build that does not boot.
+name: Inspect build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build OS run ID (the number in the run's URL)
+        type: string
+        required: true
+      device:
+        description: Model
+        type: choice
+        options: [grouper, tilapia]
+        default: grouper
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          DEVICE: ${{ inputs.device }}
+        run: gh run download "$RUN_ID" -n "phonebox-os-$DEVICE" -D artifact
+
+      - name: Inspect boot.img
+        run: |
+          zip="$(find artifact -name 'lineage-14.1-*.zip' | head -1)"
+          echo "zip: $zip"
+          unzip -l "$zip" | grep -E 'boot.img|system|META-INF/com/google/android/updater-script' || true
+          unzip -o -q "$zip" boot.img -d unpacked
+          python3 scripts/inspect-bootimg.py unpacked/boot.img
