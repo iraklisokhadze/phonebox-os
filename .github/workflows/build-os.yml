@@ -108,24 +108,7 @@ jobs:
             -e JOBS=4 -e PHONEBOX_VERSION -e BUILD_TYPE \
             phonebox-os-builder /phonebox-os/scripts/build.sh "$DEVICE"
 
-      - name: Disk usage
-        if: always()
-        run: |
-          # Room on the root disk for the compiler cache archive.
-          docker system prune -af >/dev/null || true
-          sudo rm -rf "$BUILD_ROOT/tmp" || true
-          df -h / "$BUILD_ROOT" || true
-          du -sh "$BUILD_ROOT/ccache" || true
-          sudo chown -R "$(id -u):$(id -g)" "$BUILD_ROOT/ccache" "$GITHUB_WORKSPACE" || true
-
-      # Saved even when the build failed or ran out of time, so the next attempt is faster.
-      - name: Save compiler cache
-        if: always()
-        uses: actions/cache/save@v6
-        with:
-          path: /home/runner/build/ccache
-          key: ccache-${{ matrix.device }}-${{ github.run_id }}
-
+      # Upload first: it needs no free space, and everything after it is housekeeping.
       - name: Upload zip
         uses: actions/upload-artifact@v7
         with:
@@ -135,6 +118,29 @@ jobs:
             out/lineage-14.1-*.zip.sha256
           if-no-files-found: error
           retention-days: 14
+
+      # The build volume is backed by sparse files on the root disk, which grow as the build writes and fill the
+      # root disk by the end. Delete the source tree and trim the volume to give that space back, so the compiler
+      # cache archive can be written.
+      - name: Free disk space for the cache
+        if: always()
+        run: |
+          docker system prune -af >/dev/null || true
+          sudo rm -rf "$BUILD_ROOT/src" "$BUILD_ROOT/tmp" || true
+          sudo fstrim -v "$BUILD_ROOT" || true
+          df -h / "$BUILD_ROOT" || true
+          du -sh "$BUILD_ROOT/ccache" || true
+          sudo chown -R "$(id -u):$(id -g)" "$BUILD_ROOT/ccache" "$GITHUB_WORKSPACE" || true
+
+      # Saved even when the build failed or ran out of time, so the next attempt is faster. A failure here does
+      # not fail the run.
+      - name: Save compiler cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: /home/runner/build/ccache
+          key: ccache-${{ matrix.device }}-${{ github.run_id }}
 
   release:
     needs: build
