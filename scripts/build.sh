@@ -62,11 +62,15 @@ if [ "$(stat -c %s "$wv" 2>/dev/null || echo 0)" -lt 1000000 ]; then
 fi
 [ "$(stat -c %s "$wv")" -gt 1000000 ] || { echo "$wv is still a Git LFS pointer; install git-lfs" >&2; exit 1; }
 
-step "vendor/phonebox"
+step "vendor/phonebox and device/phonebox"
 rm -rf vendor/phonebox
 mkdir -p vendor/phonebox
 # Copied, not linked: Android 7's makefile scan does not follow symlinks.
-tar -C "$here" --exclude=.git -cf - . | tar -C vendor/phonebox -xf -
+tar -C "$here" --exclude=.git --exclude=./device --exclude=./out -cf - . | tar -C vendor/phonebox -xf -
+# LineageOS 14.1 finds lineage_<name> products only as device/*/<name>/lineage.mk.
+rm -rf device/phonebox
+mkdir -p device/phonebox
+cp -R "$here"/device/phonebox_* device/phonebox/
 
 step "Build lineage_phonebox_$device-$build_type"
 set +u

@@ -74,7 +74,7 @@ Pass them with `-e NAME=value` on `docker run`:
    against the release's `SHA256SUMS` file and stores it as `prebuilt/PhoneBox/PhoneBox.apk`.
 2. `repo init` the LineageOS 14.1 manifest, add `manifests/phonebox-os.xml` as a local manifest and `repo sync`.
 3. Make sure WebView 119 was downloaded (it is stored with Git LFS).
-4. Copy this repository to `vendor/phonebox` in the source tree.
+4. Copy this repository to `vendor/phonebox`, and `device/phonebox_*` to `device/phonebox/`, in the source tree.
 5. `lunch lineage_phonebox_<device>-userdebug` and `mka bacon`.
 
 ## Troubleshooting
@@ -94,7 +94,7 @@ Pass them with `-e NAME=value` on `docker run`:
 
 ```sh
 cd ~/phonebox-os-src && source build/envsetup.sh && lunch lineage_phonebox_grouper-userdebug
-rm -rf vendor/phonebox && mkdir vendor/phonebox && tar -C /phonebox-os --exclude=.git -cf - . | tar -C vendor/phonebox -xf -
+rm -rf vendor/phonebox && mkdir vendor/phonebox && tar -C /phonebox-os --exclude=.git --exclude=./device --exclude=./out -cf - . | tar -C vendor/phonebox -xf -
 mmm vendor/phonebox/packages/BoxHome
 adb root && adb remount
 adb push out/target/product/grouper/system/priv-app/BoxHome /system/priv-app/

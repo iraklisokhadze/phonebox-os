@@ -1,5 +1,8 @@
 # PhoneBox OS for the Nexus 7 (2012) with mobile data, codename tilapia.
 # Build: lunch lineage_phonebox_tilapia-userdebug && mka bacon
+#
+# LineageOS 14.1 finds a lineage_<name> product only as device/*/<name>/lineage.mk, so scripts/build.sh copies
+# this folder to device/phonebox/phonebox_tilapia in the source tree.
 
 $(call inherit-product, vendor/phonebox/products/phonebox_common.mk)
 

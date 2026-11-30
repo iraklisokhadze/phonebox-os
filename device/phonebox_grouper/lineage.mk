@@ -1,5 +1,8 @@
 # PhoneBox OS for the Nexus 7 (2012) Wi-Fi, codename grouper.
 # Build: lunch lineage_phonebox_grouper-userdebug && mka bacon
+#
+# LineageOS 14.1 finds a lineage_<name> product only as device/*/<name>/lineage.mk, so scripts/build.sh copies
+# this folder to device/phonebox/phonebox_grouper in the source tree.
 
 # Listed first so these settings win over the inherited ones.
 $(call inherit-product, vendor/phonebox/products/phonebox_common.mk)

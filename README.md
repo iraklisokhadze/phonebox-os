@@ -39,7 +39,8 @@ the tablet starts*, and a plain grid of the installed apps. Tap an app to open i
 
 | Path | What it is |
 |---|---|
-| `products/` | Build targets `lineage_phonebox_grouper` and `lineage_phonebox_tilapia`, plus the shared settings in `phonebox_common.mk` |
+| `device/` | Build targets `lineage_phonebox_grouper` and `lineage_phonebox_tilapia` (copied to `device/phonebox/` in the source tree) |
+| `products/` | `phonebox_common.mk`: everything PhoneBox OS adds and changes, shared by both targets |
 | `packages/BoxHome/` | The home screen app (Java, no libraries). Its `Android.mk` also lists the apps that are left out |
 | `prebuilt/PhoneBox/` | PhoneBox as a system app; `scripts/fetch-phonebox.sh` downloads and verifies the APK |
 | `overlay/` | Changed system defaults (unknown sources, animation speed, screen timeout) |
