@@ -28,6 +28,9 @@ build_type="${BUILD_TYPE:-userdebug}"
 # Android 7's prebuilt flex and other host tools break under non-C locales.
 export LC_ALL=C
 export USE_CCACHE=1 CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"
+# Jack reads $USER, which a Docker container does not set.
+USER="${USER:-$(id -un)}"
+export USER
 # Jack (the Android 7 Java compiler) needs a few GB of heap or it fails with "Out of memory error".
 export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx4g"
 export JACK_SERVER_VM_ARGUMENTS="$ANDROID_JACK_VM_ARGS"
