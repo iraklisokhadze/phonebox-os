@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PhoneBox OS: the Nexus 7 (2012) sources on top of the LineageOS 14.1 manifest.
+     scripts/build.sh copies this file to .repo/local_manifests/ and this repository to vendor/phonebox. -->
+<manifest>
+  <!-- Wi-Fi model (grouper) and mobile model (tilapia, which builds on grouper) -->
+  <project path="device/asus/grouper" name="LineageOS/android_device_asus_grouper" remote="github" revision="cm-14.1" />
+  <project path="device/asus/tilapia" name="LineageOS/android_device_asus_tilapia" remote="github" revision="cm-14.1" />
+  <project path="kernel/asus/grouper" name="LineageOS/android_kernel_asus_grouper" remote="github" revision="cm-14.1" />
+  <!-- Proprietary drivers (Tegra 3 graphics, Wi-Fi, camera, sensors) extracted from the stock firmware -->
+  <project path="vendor/asus" name="TheMuppets/proprietary_vendor_asus" remote="github" revision="cm-14.1" />
+</manifest>

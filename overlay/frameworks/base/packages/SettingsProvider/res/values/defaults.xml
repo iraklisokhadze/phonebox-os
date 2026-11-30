@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PhoneBox OS defaults for a fresh install (they apply after a factory reset, not on an upgrade). -->
+<resources>
+    <!-- Settings > Security > Unknown sources: on, so APK files can be installed from the home screen. -->
+    <bool name="def_install_non_market_apps">true</bool>
+
+    <!-- Shorter animations feel faster on the Tegra 3. Developer options can change them later. -->
+    <fraction name="def_window_animation_scale">50%</fraction>
+    <fraction name="def_window_transition_scale">50%</fraction>
+
+    <!-- A desk panel is usually charging: give it 10 minutes before the screen goes off (PhoneBox can keep it on). -->
+    <integer name="def_screen_off_timeout">600000</integer>
+</resources>

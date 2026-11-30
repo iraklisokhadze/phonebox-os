@@ -1,0 +1,94 @@
+# PhoneBox OS design notes
+
+## Why LineageOS 14.1
+
+The Nexus 7 (2012) has a Tegra 3 CPU, 1 GB of RAM and slow eMMC storage. Its graphics, camera and Wi-Fi drivers are
+closed binaries from 2015, and the newest Android they work with reliably is **7.1**. LineageOS 14.1 has
+maintained device, kernel and driver repositories for both models (`grouper`, `tilapia`), so it is the base with the
+fewest unknowns. A from-scratch Linux system would need new drivers for the GPU and touchscreen and could not run
+APKs; a newer Android (9 or 10, unofficial builds exist) is noticeably slower on 1 GB.
+
+## What PhoneBox needs
+
+PhoneBox's panel runs in the system WebView and needs **WebView 105 or newer** to scale widgets. The LineageOS 14.1
+manifest pins the ARM WebView to **119.0.6045.134**, the last Chromium release for Android 7, so PhoneBox gets the
+newest WebView this Android can run. `scripts/build.sh` checks that the real APK (stored with Git LFS) was downloaded.
+
+PhoneBox goes in as a system app signed with its own release key (`LOCAL_CERTIFICATE := PRESIGNED`), so the
+PhoneBox agent can update it over adb, and a newer release APK installs over it.
+
+## What is removed
+
+`LOCAL_OVERRIDES_PACKAGES` in `packages/BoxHome/Android.mk` keeps these out of the image:
+
+| Kind | Apps |
+|---|---|
+| Launchers | Home, Launcher2, Launcher3, Trebuchet (BoxHome replaces them) |
+| Browsers | Browser2, Jelly |
+| Personal apps | Calendar, Contacts, DeskClock, Email, Exchange2, ExactCalculator, QuickSearchBox |
+| Media | Camera2, Gallery2, Music, MusicFX, Eleven |
+| Decoration | BasicDreams, PhotoTable, LiveWallpapersPicker, WallpaperPicker, EasterEgg |
+| LineageOS extras | LockClock, WeatherProvider, Terminal, Updater (there is no update server for this build) |
+| Other | PrintRecommendationService |
+
+On top of that the product inherits LineageOS's **mini** configuration instead of **full**.
+
+Kept on purpose: Settings, SystemUI, the keyboard (LatinIME), **PackageInstaller** and **DocumentsUI** (what
+"Install APK" uses), Downloads, Bluetooth, the contacts and media *providers* (PhoneBox can read contacts), and the
+LineageOS setup wizard. The setup wizard is what marks the device as set up; without it Android keeps the Home button
+and notifications disabled.
+
+Any removed app can still be installed from an APK.
+
+## Memory and speed settings
+
+Set in `products/phonebox_common.mk` and `overlay/`:
+
+| Setting | Why |
+|---|---|
+| `ro.config.low_ram=true` | Android's low-memory mode: smaller caches, lighter system UI, fewer cached processes |
+| `ro.sys.fw.bg_apps_limit=8` | At most 8 background apps (LineageOS setting) |
+| `pm.dexopt.install=interpret-only` | Installing an APK does not compile it on the spot, so installs are fast |
+| `pm.dexopt.bg-dexopt=speed` | Apps are compiled later, while the tablet is idle and charging |
+| Animations at 50% | Shorter transitions feel faster on the Tegra 3 |
+| Screen timeout 10 min | A desk panel is usually on a charger; PhoneBox can keep the screen on |
+| Unknown sources on | APKs install without a trip to Settings |
+| No wallpaper behind the home screen | Less GPU and memory work |
+
+The device tree already uses `MALLOC_SVELTE` (smaller memory allocator) and the ROW I/O scheduler.
+
+## The home screen (BoxHome)
+
+A single activity without libraries (about 500 lines of Java):
+
+- **PhoneBox** tile, and PhoneBox opens by itself on the first home screen after each boot (can be switched off).
+- **Install APK** opens the system file picker (DocumentsUI), copies the chosen file to the app's cache, checks that
+  it is a zip/APK, and hands it to the system installer through a private, read-only content provider. BoxHome is a
+  privileged app, so the installer accepts it even if "Unknown sources" is switched off later; the installer still
+  shows its permission screen and asks for confirmation.
+- **Settings** and **Files**.
+- A grid of all launchable apps; long-press for App info or Uninstall. The list refreshes when apps are installed or
+  removed.
+
+PhoneBox can also be the home app itself: in PhoneBox, **Settings › Display › Use as the phone's home screen**.
+Android then asks which home to use; pick PhoneBox and *Always* for a kiosk-style panel. **Install APK** stays
+available from **Settings › Apps › BoxHome**, or by switching the home app back.
+
+## Security notes
+
+- The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
+  personal tablet; to publish builds, sign them with your own keys
+  ([LineageOS: signing builds](https://wiki.lineageos.org/signing_builds)).
+- Android 7.1's last security patch is from 2019 (LineageOS 14.1 backports ended then). Use the tablet as a desk
+  panel on your own network, not for banking or email.
+- `userdebug` builds allow `adb root`. Build with `BUILD_TYPE=user` to turn that off.
+
+## Next steps
+
+1. First build and boot on a real tablet; fix whatever the first build turns up.
+2. Measure free RAM with PhoneBox open (`adb shell dumpsys meminfo`) and tune `bg_apps_limit` and the dalvik heap.
+3. Optional zram (compressed swap): the kernel has the driver but `CONFIG_ZRAM` is off in
+   `lineageos_grouper_defconfig`. It needs a kernel config fragment (`TARGET_KERNEL_ADDITIONAL_CONFIG`) and a
+   `zramsize` entry in the fstab.
+4. A boot animation and wallpaper colour for PhoneBox OS.
+5. A GitHub Actions workflow that at least builds BoxHome. A full system build does not fit on GitHub's runners.

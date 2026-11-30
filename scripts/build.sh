@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Builds PhoneBox OS: downloads LineageOS 14.1 and the Nexus 7 (2012) sources, adds this repository as
+# vendor/phonebox and produces a zip you flash from TWRP.
+#
+#   scripts/build.sh [grouper|tilapia]     (default: grouper, the Wi-Fi model)
+#
+# Environment:
+#   SRC_DIR       where the Android source tree goes (default: ~/phonebox-os-src). Needs ~120 GB free.
+#   JOBS          parallel jobs (default: number of CPUs)
+#   PHONEBOX_VERSION   PhoneBox release to include: a version number or "latest" (default: the pinned one)
+#   SKIP_SYNC=1   do not run repo sync again (faster rebuilds after you only changed vendor/phonebox)
+#   BUILD_TYPE    userdebug (default) or user
+#
+# Run it inside the Docker image from scripts/Dockerfile (see docs/BUILD.md); a modern host distribution
+# will not build Android 7 out of the box.
+set -euo pipefail
+
+device="${1:-grouper}"
+case "$device" in grouper|tilapia) ;; *) echo "device must be grouper or tilapia" >&2; exit 1 ;; esac
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+src="${SRC_DIR:-$HOME/phonebox-os-src}"
+jobs="${JOBS:-$(nproc)}"
+build_type="${BUILD_TYPE:-userdebug}"
+
+# Android 7's prebuilt flex and other host tools break under non-C locales.
+export LC_ALL=C
+export USE_CCACHE=1 CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"
+# Jack (the Android 7 Java compiler) needs a few GB of heap or it fails with "Out of memory error".
+export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx4g"
+export JACK_SERVER_VM_ARGUMENTS="$ANDROID_JACK_VM_ARGS"
+
+step() { printf '\n==> %s\n' "$*"; }
+
+step "PhoneBox app"
+if [ -n "${PHONEBOX_VERSION:-}" ] || [ ! -f "$here/prebuilt/PhoneBox/PhoneBox.apk" ]; then
+  "$here/scripts/fetch-phonebox.sh" ${PHONEBOX_VERSION:-}
+else
+  echo "using prebuilt/PhoneBox/PhoneBox.apk ($(cat "$here/prebuilt/PhoneBox/VERSION" 2>/dev/null || echo unknown version))"
+fi
+
+mkdir -p "$src"
+cd "$src"
+
+if [ "${SKIP_SYNC:-0}" != 1 ]; then
+  step "LineageOS 14.1 sources in $src"
+  if [ ! -d .repo ]; then
+    repo init -u https://github.com/LineageOS/android.git -b cm-14.1 --depth=1 --git-lfs
+  fi
+  mkdir -p .repo/local_manifests
+  cp "$here/manifests/phonebox-os.xml" .repo/local_manifests/phonebox-os.xml
+  repo sync -c -j"$jobs" --force-sync --no-clone-bundle --no-tags
+fi
+
+step "WebView 119 (Git LFS)"
+wv=external/chromium-webview/prebuilt/arm/webview.apk
+if [ "$(stat -c %s "$wv" 2>/dev/null || echo 0)" -lt 1000000 ]; then
+  (cd external/chromium-webview/prebuilt/arm && git lfs install --local && git lfs pull)
+fi
+[ "$(stat -c %s "$wv")" -gt 1000000 ] || { echo "$wv is still a Git LFS pointer; install git-lfs" >&2; exit 1; }
+
+step "vendor/phonebox"
+rm -rf vendor/phonebox
+mkdir -p vendor/phonebox
+# Copied, not linked: Android 7's makefile scan does not follow symlinks.
+tar -C "$here" --exclude=.git -cf - . | tar -C vendor/phonebox -xf -
+
+step "Build lineage_phonebox_$device-$build_type"
+set +u
+# shellcheck disable=SC1091
+source build/envsetup.sh
+lunch "lineage_phonebox_$device-$build_type"
+set -u
+ccache -M 50G >/dev/null 2>&1 || true
+mka -j"$jobs" bacon
+
+zip="$(ls -t "out/target/product/$device"/lineage-14.1-*-phonebox_"$device".zip | head -1)"
+mkdir -p "$here/out"
+cp "$zip" "$here/out/"
+(cd "$here/out" && sha256sum "$(basename "$zip")" > "$(basename "$zip").sha256")
+step "Done: $here/out/$(basename "$zip")"
+echo "Flash it from TWRP: see docs/INSTALL.md"

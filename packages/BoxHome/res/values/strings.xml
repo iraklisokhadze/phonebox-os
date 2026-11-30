@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BoxHome</string>
+    <string name="title">PhoneBox OS</string>
+    <string name="open_phonebox">PhoneBox</string>
+    <string name="phonebox_missing">PhoneBox is not installed</string>
+    <string name="install_apk">Install APK</string>
+    <string name="settings">Settings</string>
+    <string name="files">Files</string>
+    <string name="apps">Apps</string>
+    <string name="auto_open">Open PhoneBox when the tablet starts</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="reading_apk">Preparing the APK…</string>
+    <string name="apk_failed">Could not read that file: %1$s</string>
+    <string name="not_apk">That file is not an APK.</string>
+    <string name="installed">Installed.</string>
+    <string name="install_failed">The app was not installed.</string>
+    <string name="no_picker">No file picker is available.</string>
+</resources>
