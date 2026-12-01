@@ -12,6 +12,9 @@
     <string name="loop">Loop</string>
     <string name="volume">Volume</string>
     <string name="crossfader">Crossfader</string>
+    <string name="side_a">A</string>
+    <string name="side_b">B</string>
+    <string name="time_zero">0:00 / 0:00</string>
     <string name="center">Center</string>
     <string name="playing">Playing</string>
     <string name="cant_play">Cannot play this file</string>

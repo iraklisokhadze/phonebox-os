@@ -27,6 +27,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends libxml2-utils >/dev/null
           find . -name '*.xml' -not -path './.git/*' -print0 | xargs -0 xmllint --noout
 
+      # Android 7's aapt rejects hard-coded text in system app layouts ("This attribute must be localized").
+      - name: No hard-coded layout text
+        run: |
+          if grep -rnE 'android:(text|hint|contentDescription)="[^@?]' packages/*/res/layout*; then
+            echo "::error::Move these texts to res/values/strings.xml"
+            exit 1
+          fi
+
       - name: TV remote protocol test (fake TV over TLS)
         run: packages/BoxRemote/tests/run.sh
 

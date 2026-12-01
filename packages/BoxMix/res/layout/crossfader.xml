@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="A"
+        android:text="@string/side_a"
         android:textColor="@color/deck_a"
         android:textSize="20sp"
         android:textStyle="bold" />
@@ -27,7 +27,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="B"
+        android:text="@string/side_b"
         android:textColor="@color/deck_b"
         android:textSize="20sp"
         android:textStyle="bold" />
