@@ -34,6 +34,12 @@ public class MixService extends Service {
         boolean prepared;
         boolean loop;
         float volume = 1f;
+        /** Playback speed; 1 = original tempo. The pitch stays the same. */
+        float speed = 1f;
+        /** Detected tempo of the track: 0 while analysing, -1 if unknown. */
+        volatile float bpm;
+        /** Counts loads, so a slow tempo analysis does not label a newer track. */
+        volatile int generation;
 
         public String title() {
             return title;
@@ -67,7 +73,24 @@ public class MixService extends Service {
         public float volume() {
             return volume;
         }
+
+        public float speed() {
+            return speed;
+        }
+
+        /** The track's own tempo: 0 while analysing, -1 if unknown. */
+        public float bpm() {
+            return bpm;
+        }
+
+        /** The tempo as it plays now (with the speed applied), or 0 if unknown. */
+        public float currentBpm() {
+            return bpm > 0 ? bpm * speed : 0;
+        }
     }
+
+    /** Speed range of the tempo slider and of Sync: +/-16 %, like a DJ turntable's wide setting. */
+    public static final float MAX_SPEED_CHANGE = 0.16f;
 
     public interface Listener {
         void onDeckError(int deck);
@@ -143,6 +166,16 @@ public class MixService extends Service {
         startService(new Intent(this, MixService.class)); // outlive the activity while a track is loaded
         d.uri = uri;
         d.title = title;
+        d.bpm = 0;
+        final int generation = ++d.generation;
+        final Uri analysed = uri;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                float bpm = BpmDetector.detect(MixService.this, analysed);
+                if (d.generation == generation) d.bpm = bpm > 0 ? bpm : -1;
+            }
+        }, "bpm-" + i).start();
         d.player = new MediaPlayer();
         d.player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -192,6 +225,7 @@ public class MixService extends Service {
             d.player.pause();
         } else {
             d.player.start();
+            applySpeed(d);
         }
         updateForeground();
     }
@@ -211,6 +245,42 @@ public class MixService extends Service {
         Deck d = decks[i];
         d.loop = loop;
         if (d.player != null) d.player.setLooping(loop);
+    }
+
+    /** Sets a deck's playback speed (clamped to the tempo range). */
+    public void setSpeed(int i, float speed) {
+        Deck d = decks[i];
+        d.speed = Math.max(1 - MAX_SPEED_CHANGE, Math.min(1 + MAX_SPEED_CHANGE, speed));
+        applySpeed(d);
+    }
+
+    /**
+     * Matches deck i's tempo to the other deck's current tempo (also across half/double time, e.g. 85 to 170 BPM).
+     * Returns false if either tempo is unknown or the change would be larger than the tempo range.
+     */
+    public boolean sync(int i) {
+        Deck d = decks[i];
+        Deck other = decks[1 - i];
+        if (d.bpm <= 0 || other.currentBpm() <= 0) return false;
+        float ratio = other.currentBpm() / d.bpm;
+        while (ratio > 1.5f) ratio /= 2;
+        while (ratio < 0.75f) ratio *= 2;
+        if (Math.abs(ratio - 1) > MAX_SPEED_CHANGE + 0.0005f) return false;
+        setSpeed(i, ratio);
+        return true;
+    }
+
+    /**
+     * Changing the speed of a paused MediaPlayer would start it, so the speed is stored and applied when the deck
+     * plays.
+     */
+    private void applySpeed(Deck d) {
+        if (!d.prepared || !d.player.isPlaying()) return;
+        try {
+            d.player.setPlaybackParams(d.player.getPlaybackParams().setSpeed(d.speed).setPitch(1f));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            Log.w(TAG, "cannot change speed", e);
+        }
     }
 
     public void setDeckVolume(int i, float volume) {

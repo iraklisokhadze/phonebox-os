@@ -42,7 +42,11 @@ public class MixActivity extends Activity implements MixService.Listener {
         final Button play;
         final CheckBox loop;
         final SeekBar volume;
+        final TextView bpm;
+        final SeekBar tempo;
+        final Button tempoValue;
         boolean dragging;
+        boolean draggingTempo;
 
         DeckViews(final int index, View root, int labelRes, int colorRes) {
             this.index = index;
@@ -56,6 +60,40 @@ public class MixActivity extends Activity implements MixService.Listener {
             loop = (CheckBox) root.findViewById(R.id.loop);
             volume = (SeekBar) root.findViewById(R.id.volume);
             volume.setProgress(100);
+            bpm = (TextView) root.findViewById(R.id.bpm);
+            tempo = (SeekBar) root.findViewById(R.id.tempo);
+            tempoValue = (Button) root.findViewById(R.id.tempo_value);
+
+            tempo.setOnSeekBarChangeListener(new SimpleSeek() {
+                @Override
+                public void onStartTrackingTouch(SeekBar bar) {
+                    draggingTempo = true;
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar bar) {
+                    draggingTempo = false;
+                }
+
+                @Override
+                public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                    if (fromUser && service != null) service.setSpeed(index, speedOf(value));
+                }
+            });
+            tempoValue.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (service != null) service.setSpeed(index, 1f); // tap the percentage: back to the original tempo
+                }
+            });
+            root.findViewById(R.id.sync).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (service != null && !service.sync(index)) {
+                        Toast.makeText(MixActivity.this, R.string.sync_failed, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
 
             root.findViewById(R.id.open).setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -126,12 +164,35 @@ public class MixActivity extends Activity implements MixService.Listener {
             play.setEnabled(d.isReady());
             loop.setChecked(d.loop());
             volume.setProgress(Math.round(d.volume() * 100));
+            if (!d.isLoaded()) {
+                bpm.setText(R.string.bpm_none);
+            } else if (d.bpm() == 0) {
+                bpm.setText(R.string.bpm_analysing);
+            } else if (d.bpm() < 0) {
+                bpm.setText(R.string.bpm_unknown);
+            } else if (Math.abs(d.speed() - 1) < 0.0005f) {
+                bpm.setText(getString(R.string.bpm_value, d.bpm()));
+            } else {
+                bpm.setText(getString(R.string.bpm_value_changed, d.currentBpm(), d.bpm()));
+            }
+            if (!draggingTempo) tempo.setProgress(progressOf(d.speed()));
+            float percent = (d.speed() - 1) * 100;
+            tempoValue.setText(String.format(java.util.Locale.US, "%+.1f %%", percent));
             if (!dragging) {
                 position.setMax(d.duration());
                 position.setProgress(d.position());
                 time.setText(format(d.position()) + " / " + format(d.duration()));
             }
         }
+    }
+
+    /** Tempo slider: 0..320 in 0.1 % steps around the middle (160 = original speed). */
+    static float speedOf(int progress) {
+        return 1 + (progress - 160) / 1000f;
+    }
+
+    static int progressOf(float speed) {
+        return Math.round((speed - 1) * 1000) + 160;
     }
 
     /** SeekBar listener with empty defaults. */
