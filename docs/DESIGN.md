@@ -122,6 +122,13 @@ vold does this, and ART's zygote tried to mount a tmpfs on the old path and fail
 `patches/device/asus/grouper/0005` removes that block; USB OTG drives still mount through `voldmanaged` in
 `fstab.grouper`.
 
+## Wi-Fi
+
+LineageOS's default wpa_supplicant config enables optional Protected Management Frames (`pmf=1`). The
+Nexus 7 (2012) Broadcom driver cannot install the IGTK keys that needs, so every connection to a router that
+offers PMF ended with "Failed to configure IGTK", a disconnect and the network marked "disabled".
+`config/wifi/wpa_supplicant_overlay.conf` (read after the main config) sets `pmf=0`.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

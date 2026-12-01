@@ -17,6 +17,11 @@ PRODUCT_PACKAGES += \
 # Unknown sources on (so APK files install), animations at half length.
 PRODUCT_PACKAGE_OVERLAYS += vendor/phonebox/overlay
 
+# --- Wi-Fi -----------------------------------------------------------------------------------------------------
+# No Protected Management Frames: the Broadcom driver cannot install IGTK keys (see the file).
+PRODUCT_COPY_FILES += \
+    vendor/phonebox/config/wifi/wpa_supplicant_overlay.conf:system/etc/wifi/wpa_supplicant_overlay.conf
+
 # --- Memory: the 2012 Nexus 7 has 1 GB of RAM ------------------------------------------------------------------
 # Android's low-memory mode: smaller caches, fewer background processes, lighter system UI.
 PRODUCT_PROPERTY_OVERRIDES += \
