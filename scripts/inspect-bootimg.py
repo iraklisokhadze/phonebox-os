@@ -79,9 +79,17 @@ def main(path):
 
 def unpack_zimage(kernel):
     """Returns (unpacked kernel, payload offset) for a gzip or LZMA zImage, or None."""
+    # The magic bytes can also occur by chance inside an LZMA payload, so try each match.
     i = kernel.find(b"\x1f\x8b\x08")
-    if i >= 0:
-        return zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(kernel[i:]), i
+    while i >= 0:
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            image = d.decompress(kernel[i:])
+            if d.eof and image:
+                return image, i
+        except zlib.error:
+            pass
+        i = kernel.find(b"\x1f\x8b\x08", i + 1)
     # LZMA-alone payload: properties byte 0x5d, then a little-endian dictionary size.
     i = kernel.find(b"\x5d\x00\x00")
     while i >= 0:
