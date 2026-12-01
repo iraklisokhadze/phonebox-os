@@ -1,0 +1,52 @@
+grouper: give every GPU job a timeout so a hung 3D unit recovers
+
+After Chromium WebView hit GL_OUT_OF_MEMORY while loading a web page, a
+3D job never completed. SurfaceFlinger then waited on its sync point
+forever ("syncpoint id 22 (3d) stuck waiting") and the whole screen froze;
+even Home did not respond.
+
+nvhost can recover from this: a job with a timeout that expires makes the
+cdma timeout handler reset the unit, complete the job's sync points and
+mark that context as timed out. But the job timeout comes from user space
+and NVIDIA's driver leaves it at 0, which disables the check. Default it
+to 5 s, also when user space sets 0.
+
+diff --git a/drivers/video/tegra/host/bus_client.c b/drivers/video/tegra/host/bus_client.c
+index e56adec..97af219 100644
+--- a/drivers/video/tegra/host/bus_client.c
++++ b/drivers/video/tegra/host/bus_client.c
+@@ -117,6 +117,17 @@ struct nvhost_channel_userctx {
+  * Write cmdbuf to ftrace output. Checks if cmdbuf contents should be output
+  * and mmaps the cmdbuf contents if required.
+  */
++/*
++ * PhoneBox OS: GPU jobs get a timeout even when user space asks for none.
++ * Without one, a 3D job that never finishes (seen with Chromium WebView
++ * after GL_OUT_OF_MEMORY) leaves its sync point stuck for good: SurfaceFlinger
++ * waits on it forever and the screen freezes. With a timeout, the cdma
++ * timeout handler resets the unit, completes the job's sync points and
++ * marks the guilty context as timed out, so only that app loses its GL
++ * context.
++ */
++#define PHONEBOX_JOB_TIMEOUT_MS 5000
++
+ static void trace_write_cmdbufs(struct nvhost_job *job)
+ {
+ 	struct nvmap_handle_ref handle;
+@@ -200,6 +211,7 @@ static int nvhost_channelopen(struct inode *inode, struct file *filp)
+ 			goto fail;
+ 	}
+ 	priv->priority = NVHOST_PRIORITY_MEDIUM;
++	priv->timeout = PHONEBOX_JOB_TIMEOUT_MS;
+ 	priv->clientid = atomic_add_return(1,
+ 			&nvhost_get_host(ch->dev)->clientid);
+ 
+@@ -529,6 +541,8 @@ static long nvhost_channelctl(struct file *filp,
+ 	case NVHOST_IOCTL_CHANNEL_SET_TIMEOUT:
+ 		priv->timeout =
+ 			(u32)((struct nvhost_set_timeout_args *)buf)->timeout;
++		if (!priv->timeout)
++			priv->timeout = PHONEBOX_JOB_TIMEOUT_MS;
+ 		dev_dbg(&priv->ch->dev->dev,
+ 			"%s: setting buffer timeout (%d ms) for userctx 0x%p\n",
+ 			__func__, priv->timeout, priv);
