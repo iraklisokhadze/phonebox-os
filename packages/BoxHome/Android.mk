@@ -25,6 +25,9 @@ LOCAL_OVERRIDES_PACKAGES := \
     Camera2 Gallery2 Music MusicFX Eleven \
     BasicDreams PhotoTable LiveWallpapersPicker WallpaperPicker EasterEgg \
     LockClock WeatherProvider Terminal Updater \
-    PrintRecommendationService
+    PrintRecommendationService \
+    MtpDocumentsProvider
+# MtpDocumentsProvider ("MTP Host") shows cameras plugged into the tablet in the file picker; it crashed every time
+# the picker opened. Copying files from a PC over USB does not use it.
 
 include $(BUILD_PACKAGE)
