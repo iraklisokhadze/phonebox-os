@@ -1,0 +1,89 @@
+art: repair reflection objects whose method has no declaring class
+
+On the Nexus 7, as soon as Wi-Fi connected, system_server and cmparts
+died with SIGSEGV at 0x78 in art::InvokeMethod, called from
+Constructor.newInstance0: the java.lang.reflect.Constructor's ArtMethod
+had a null declaring class, and 0x78 is the status field of that null
+class. Android restarted every few minutes.
+
+Before invoking, check the ArtMethod. If its declaring class is missing,
+find the method again in the reflection object's declaring class by dex
+method index, store it back and log a warning naming the method, so the
+cause can be traced. If it cannot be found, throw
+IllegalArgumentException instead of crashing.
+
+diff --git a/runtime/mirror/abstract_method.cc b/runtime/mirror/abstract_method.cc
+index 5a07dee..b2e185d 100644
+--- a/runtime/mirror/abstract_method.cc
++++ b/runtime/mirror/abstract_method.cc
+@@ -55,5 +55,9 @@ mirror::Class* AbstractMethod::GetDeclaringClass() {
+   return GetFieldObject<mirror::Class>(DeclaringClassOffset());
+ }
+ 
++uint32_t AbstractMethod::GetDexMethodIndex() {
++  return GetField32(DexMethodIndexOffset());
++}
++
+ }  // namespace mirror
+ }  // namespace art
+diff --git a/runtime/mirror/abstract_method.h b/runtime/mirror/abstract_method.h
+index a39f94d..bcad1b7 100644
+--- a/runtime/mirror/abstract_method.h
++++ b/runtime/mirror/abstract_method.h
+@@ -43,6 +43,7 @@ class MANAGED AbstractMethod : public AccessibleObject {
+   template <bool kTransactionActive = false>
+   void SetArtMethod(ArtMethod* method) SHARED_REQUIRES(Locks::mutator_lock_);
+   mirror::Class* GetDeclaringClass() SHARED_REQUIRES(Locks::mutator_lock_);
++  uint32_t GetDexMethodIndex() SHARED_REQUIRES(Locks::mutator_lock_);
+ 
+  private:
+   static MemberOffset ArtMethodOffset() {
+diff --git a/runtime/reflection.cc b/runtime/reflection.cc
+index 28c27cd..7ff4223 100644
+--- a/runtime/reflection.cc
++++ b/runtime/reflection.cc
+@@ -562,6 +562,30 @@ JValue InvokeVirtualOrInterfaceWithVarArgs(const ScopedObjectAccessAlreadyRunnab
+   return result;
+ }
+ 
++// PhoneBox OS: on the Nexus 7 some java.lang.reflect.Constructor/Method objects hold an ArtMethod
++// pointer whose declaring class is null, and invoking them crashed system_server (SIGSEGV at
++// 0x78, the class status field) whenever network code used reflection. Look the method up
++// again in its declaring class by dex method index, fix the object and log what happened.
++static ArtMethod* RepairReflectedMethod(mirror::AbstractMethod* abstract_method)
++    SHARED_REQUIRES(Locks::mutator_lock_) {
++  mirror::Class* klass = abstract_method->GetDeclaringClass();
++  const uint32_t dex_method_index = abstract_method->GetDexMethodIndex();
++  ArtMethod* stale = abstract_method->GetArtMethod();
++  if (klass != nullptr) {
++    for (ArtMethod& method : klass->GetMethods(sizeof(void*))) {
++      if (method.GetDexMethodIndex() == dex_method_index && method.GetDeclaringClass() == klass) {
++        LOG(WARNING) << "PhoneBox: repaired reflection object for " << PrettyMethod(&method)
++                     << " (stale ArtMethod " << stale << ", now " << &method << ")";
++        abstract_method->SetArtMethod(&method);
++        return &method;
++      }
++    }
++  }
++  LOG(ERROR) << "PhoneBox: cannot repair reflection object of " << PrettyClass(klass)
++             << ", dex method index " << dex_method_index << ", stale ArtMethod " << stale;
++  return nullptr;
++}
++
+ jobject InvokeMethod(const ScopedObjectAccessAlreadyRunnable& soa, jobject javaMethod,
+                      jobject javaReceiver, jobject javaArgs, size_t num_frames) {
+   // We want to make sure that the stack is not within a small distance from the
+@@ -576,6 +600,13 @@ jobject InvokeMethod(const ScopedObjectAccessAlreadyRunnable& soa, jobject javaM
+   auto* abstract_method = soa.Decode<mirror::AbstractMethod*>(javaMethod);
+   const bool accessible = abstract_method->IsAccessible();
+   ArtMethod* m = abstract_method->GetArtMethod();
++  if (UNLIKELY(m == nullptr || m->GetDeclaringClass() == nullptr)) {
++    m = RepairReflectedMethod(abstract_method);
++    if (m == nullptr) {
++      ThrowIllegalArgumentException("reflection object refers to an unknown method");
++      return nullptr;
++    }
++  }
+ 
+   mirror::Class* declaring_class = m->GetDeclaringClass();
+   if (UNLIKELY(!declaring_class->IsInitialized())) {

@@ -147,6 +147,15 @@ response". `patches/kernel/asus/grouper/0002-crash-reports.patch` backports the 
 `CONFIG_DEBUG_USER`, so the kernel log (`dmesg`, `/proc/last_kmsg`) also records the process, address and
 registers of every user-space SIGSEGV, SIGBUS and SIGILL.
 
+## Reflection crash
+
+With Wi-Fi on, system_server (network checks) and cmparts (statistics upload) crashed in
+`art::InvokeMethod`, called from `Constructor.newInstance`: the reflection object's `ArtMethod` had no
+declaring class (SIGSEGV at 0x78, the class status field). Each crash restarted Android.
+`patches/art/0001-repair-stale-reflection-methods.patch` finds the method again by its dex index, repairs
+the object and logs `PhoneBox: repaired reflection object for ...` (`adb logcat -s art`), which names the
+method involved.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a
