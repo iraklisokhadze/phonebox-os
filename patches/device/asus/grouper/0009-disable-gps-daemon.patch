@@ -1,0 +1,25 @@
+grouper: do not start the GPS daemon
+
+The proprietary /system/bin/glgps cannot run on Android 7: it needs
+OpenSSL's CRYPTO_malloc, which BoringSSL does not provide, so init
+restarted it every few seconds (each crash also starting debuggerd).
+PhoneBox OS is a desk panel and needs no GPS; mark the service disabled.
+
+diff --git a/init.grouper.rc b/init.grouper.rc
+index 096b851..a345f7f 100644
+--- a/init.grouper.rc
++++ b/init.grouper.rc
+@@ -384,10 +384,13 @@ service bugreport /system/bin/dumpstate -d -p -B \
+     keycodes 115 114
+ 
+ # Start GPS daemon
++# Disabled in PhoneBox OS: the proprietary glgps needs OpenSSL symbols Android 7 does not have
++# ("cannot locate symbol CRYPTO_malloc") and was restarted every few seconds. A desk panel needs no GPS.
+ service gps-daemon /system/bin/glgps -c /system/etc/gps/gpsconfig.xml
+   user gps
+   group system
+   class late_start
++  disabled
+ 
+ # Recovery daemon: configure MSC partition
+ service recoveryd /system/bin/recoveryd /dev/block/platform/sdhci-tegra.3/by-name/MSC

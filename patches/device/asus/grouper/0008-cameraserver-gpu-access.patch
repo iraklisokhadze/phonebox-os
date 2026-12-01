@@ -1,0 +1,20 @@
+grouper: let cameraserver use the Tegra GPU devices
+
+Android 7 runs the camera HAL in cameraserver instead of mediaserver. The
+grouper policy only allowed mediaserver to open nvmap/nvhost-*, so the
+NVIDIA camera HAL fails ("nvrm_init failed", "NvImageScaler: failed to
+create 2d ddk handle") and crashes with SIGSEGV; init restarts it every
+few seconds. Give cameraserver the same device access and let it read
+the Tegra chip id in sysfs.
+
+diff --git a/sepolicy/cameraserver.te b/sepolicy/cameraserver.te
+new file mode 100644
+index 0000000..49a2ef0
+--- /dev/null
++++ b/sepolicy/cameraserver.te
+@@ -0,0 +1,5 @@
++# Android 7 moved the camera HAL from mediaserver into cameraserver. The NVIDIA camera HAL needs the same
++# GPU devices mediaserver had (nvmap, nvhost-*) and reads the Tegra chip id from sysfs; without them it
++# crashes on start and init restarts it every few seconds.
++allow cameraserver { gpu_device nvhost_device }:chr_file rw_file_perms;
++allow cameraserver sysfs:file r_file_perms;

@@ -129,6 +129,15 @@ Nexus 7 (2012) Broadcom driver cannot install the IGTK keys that needs, so every
 offers PMF ended with "Failed to configure IGTK", a disconnect and the network marked "disabled".
 `config/wifi/wpa_supplicant_overlay.conf` (read after the main config) sets `pmf=0`.
 
+## Bluetooth, camera and GPS
+
+- **Bluetooth:** the 3.1 kernel has no `CLOCK_BOOTTIME_ALARM` timers. Android 7's Bluetooth stack aborted on
+  every start, and a few seconds after boot the tablet froze and was reset. `patches/device/asus/grouper/0007`
+  sets `KERNEL_MISSING_CLOCK_BOOTTIME_ALARM` (supported by LineageOS's system/bt).
+- **Camera:** Android 7 moved the camera into `cameraserver`, which the old policy did not let open the Tegra
+  GPU devices; it crashed and restarted every few seconds. `0008` gives it the access `mediaserver` had.
+- **GPS:** the proprietary `glgps` needs OpenSSL functions Android 7 does not have. `0009` does not start it.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

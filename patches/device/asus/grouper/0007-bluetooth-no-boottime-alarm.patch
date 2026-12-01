@@ -1,0 +1,22 @@
+grouper: Bluetooth without CLOCK_BOOTTIME_ALARM
+
+The grouper 3.1 kernel cannot create CLOCK_BOOTTIME_ALARM timers. The
+Android 7 Bluetooth stack (system/bt osi/alarm.c) then fails to
+initialize its alarms and aborts ("alarm_new_internal: assertion false"),
+Android restarts Bluetooth, and a few seconds after boot the tablet
+freezes and is reset by the watchdog. LineageOS's system/bt supports
+KERNEL_MISSING_CLOCK_BOOTTIME_ALARM for such kernels: use CLOCK_BOOTTIME.
+
+diff --git a/bluetooth/bdroid_buildcfg.h b/bluetooth/bdroid_buildcfg.h
+index f16d7f5..2d624a7 100644
+--- a/bluetooth/bdroid_buildcfg.h
++++ b/bluetooth/bdroid_buildcfg.h
+@@ -28,4 +28,8 @@
+ #define BTIF_HF_SERVICE_NAMES  { BTIF_HSAG_SERVICE_NAME, NULL }
+ #define PAN_NAP_DISABLED TRUE
+ 
++// The 3.1 kernel has no CLOCK_BOOTTIME_ALARM timers; without this the Android 7 Bluetooth stack aborts in
++// alarm_new_internal() on every start, and the restarts of the shared Wi-Fi/Bluetooth chip freeze the tablet.
++#define KERNEL_MISSING_CLOCK_BOOTTIME_ALARM TRUE
++
+ #endif
