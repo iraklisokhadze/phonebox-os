@@ -1,0 +1,26 @@
+grouper: fail a stuck GPU wait instead of panicking
+
+When the GPU stopped advancing a sync point (seen when a browser drew a
+web page), nvhost_syncpt_wait_timeout() waited 16 x 2 s, dumped the host1x
+state and called BUG(). That is a kernel panic: the tablet froze for about
+30 seconds and rebooted ("kernel BUG at nvhost_syncpt.c:227").
+
+Keep the debug dump, then return -ETIMEDOUT to the caller. Only the app
+waiting on the GPU sees an error.
+
+diff --git a/drivers/video/tegra/host/nvhost_syncpt.c b/drivers/video/tegra/host/nvhost_syncpt.c
+index f984c28..12c8bf3 100644
+--- a/drivers/video/tegra/host/nvhost_syncpt.c
++++ b/drivers/video/tegra/host/nvhost_syncpt.c
+@@ -224,7 +224,10 @@ int nvhost_syncpt_wait_timeout(struct nvhost_syncpt *sp, u32 id,
+ 						low_timeout);
+ 				}
+ 				nvhost_debug_dump(syncpt_to_dev(sp));
+-				BUG();
++				/* PhoneBox OS: fail the wait instead of BUG(),
++				 * which panicked and rebooted the tablet. */
++				err = -ETIMEDOUT;
++				break;
+ 			}
+ 			check_count++;
+ 		}
