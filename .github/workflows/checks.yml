@@ -1,4 +1,5 @@
-# Quick checks on every push and pull request (a few minutes): scripts, XML files and the BoxHome home screen.
+# Quick checks on every push and pull request (a few minutes): scripts, XML files, the TV remote protocol and
+# standalone builds of the PhoneBox OS apps.
 # The full system build is in build-os.yml.
 name: Checks
 
@@ -26,12 +27,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends libxml2-utils >/dev/null
           find . -name '*.xml' -not -path './.git/*' -print0 | xargs -0 xmllint --noout
 
-      - name: Build BoxHome APK
-        run: scripts/build-boxhome-apk.sh
+      - name: TV remote protocol test (fake TV over TLS)
+        run: packages/BoxRemote/tests/run.sh
 
-      - name: Upload BoxHome APK
+      - name: Build app APKs
+        run: scripts/build-app-apks.sh
+
+      # Installable on the tablet for testing before an OS build: adb install out/<App>-debug.apk
+      - name: Upload app APKs
         uses: actions/upload-artifact@v7
         with:
-          name: BoxHome-debug
-          path: out/BoxHome-debug.apk
+          name: phonebox-apps-debug
+          path: out/*-debug.apk
           retention-days: 14

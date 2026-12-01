@@ -11,6 +11,8 @@ LOCAL_CERTIFICATE := platform
 # Privileged so the system installer accepts APKs opened from here even while "Unknown sources" is off.
 LOCAL_PRIVILEGED_MODULE := true
 LOCAL_PROGUARD_ENABLED := disabled
+# Java 8 rules (effectively-final captures), matching the standalone build in Checks.
+LOCAL_JAVA_LANGUAGE_VERSION := 1.8
 
 # Apps PhoneBox OS does not ship. LOCAL_OVERRIDES_PACKAGES keeps them out of the image: launchers (BoxHome replaces
 # them) and apps that only use storage and memory on a desk panel. Kept on purpose: Settings, SystemUI, Keyboard
@@ -18,7 +20,7 @@ LOCAL_PROGUARD_ENABLED := disabled
 # marks the device as set up; without it the Home button and notifications stay disabled).
 LOCAL_OVERRIDES_PACKAGES := \
     Home Launcher2 Launcher3 Trebuchet \
-    Browser2 Jelly \
+    Browser2 \
     Calendar Contacts DeskClock Email Exchange2 ExactCalculator QuickSearchBox \
     Camera2 Gallery2 Music MusicFX Eleven \
     BasicDreams PhotoTable LiveWallpapersPicker WallpaperPicker EasterEgg \

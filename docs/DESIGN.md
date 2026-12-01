@@ -24,7 +24,7 @@ PhoneBox agent can update it over adb, and a newer release APK installs over it.
 | Kind | Apps |
 |---|---|
 | Launchers | Home, Launcher2, Launcher3, Trebuchet (BoxHome replaces them) |
-| Browsers | Browser2, Jelly |
+| Browsers | Browser2 (the old AOSP browser; LineageOS's light Jelly browser is kept) |
 | Personal apps | Calendar, Contacts, DeskClock, Email, Exchange2, ExactCalculator, QuickSearchBox |
 | Media | Camera2, Gallery2, Music, MusicFX, Eleven |
 | Decoration | BasicDreams, PhotoTable, LiveWallpapersPicker, WallpaperPicker, EasterEgg |

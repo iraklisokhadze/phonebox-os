@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A remote control. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FF3A4450" android:pathData="M16,2h16a4,4 0 0 1 4,4v36a4,4 0 0 1 -4,4h-16a4,4 0 0 1 -4,-4v-36a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#FFB3261E" android:pathData="M24,10m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#FF2D5BD1" android:pathData="M24,24m-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#FFF2F4F7" android:pathData="M18,34h4v4h-4zM26,34h4v4h-4z" />
+</vector>

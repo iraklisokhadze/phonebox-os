@@ -10,6 +10,14 @@ PRODUCT_PACKAGES += \
     PhoneBox \
     BoxHome
 
+# PhoneBox OS apps (packages/): BoxMix (two-deck music mixer), BoxRemote (Google TV remote) and ClaudeWeb
+# (claude.ai full-screen; the official Claude app needs Android 8). LineageOS's Jelly browser is kept as the
+# browser. Third-party apps such as Spotify come as a separate app pack (scripts/make-app-pack.ps1).
+PRODUCT_PACKAGES += \
+    BoxMix \
+    BoxRemote \
+    ClaudeWeb
+
 # The panel needs WebView 105 or newer. The LineageOS 14.1 manifest pins the arm prebuilt to 119.0.6045.134, the
 # last Chromium release for Android 7; scripts/build.sh checks that the real APK (Git LFS) was downloaded.
 

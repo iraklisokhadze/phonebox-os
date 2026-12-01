@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BoxMix</string>
+    <string name="deck_a">Deck A</string>
+    <string name="deck_b">Deck B</string>
+    <string name="no_track">No track loaded</string>
+    <string name="open">Open</string>
+    <string name="back10">−10 s</string>
+    <string name="fwd10">+10 s</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="loop">Loop</string>
+    <string name="volume">Volume</string>
+    <string name="crossfader">Crossfader</string>
+    <string name="center">Center</string>
+    <string name="playing">Playing</string>
+    <string name="cant_play">Cannot play this file</string>
+    <string name="no_picker">No file picker is available.</string>
+</resources>

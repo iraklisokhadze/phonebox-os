@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds the BoxHome home screen as a standalone, debug-signed APK with the Android SDK, without the Android
-# source tree. Used by CI to check BoxHome quickly; the APK also installs on any Android 7+ device for testing
-# (as a normal app: "Install APK" then asks for Unknown sources, because it is not a privileged system app there).
+# Builds each PhoneBox OS app in packages/ as a standalone, debug-signed APK with the Android SDK, without the
+# Android source tree. Used by CI to check the apps quickly; the APKs also install on the tablet for testing with
+# "adb install" (as normal apps, not the privileged system apps the OS build makes).
 #
-#   ANDROID_HOME=~/Android/Sdk scripts/build-boxhome-apk.sh    # -> out/BoxHome-debug.apk
+#   ANDROID_HOME=~/Android/Sdk scripts/build-app-apks.sh            # every app -> out/<App>-debug.apk
+#   ANDROID_HOME=~/Android/Sdk scripts/build-app-apks.sh BoxMix     # one app
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-app="$here/packages/BoxHome"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 [ -d "$sdk" ] || { echo "set ANDROID_HOME to an Android SDK" >&2; exit 1; }
 
@@ -20,7 +20,9 @@ fi
 jar="$platform/android.jar"
 echo "using $(basename "$platform"), build-tools $(basename "$tools")"
 
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+build_app() {
+local name="$1" app="$here/packages/$1" work
+work="$(mktemp -d)"
 mkdir -p "$work/gen" "$work/classes" "$work/dex" "$here/out"
 
 "$tools/aapt2" compile --dir "$app/res" -o "$work/res.zip"
@@ -38,8 +40,21 @@ jar cf "$work/classes.jar" -C "$work/classes" .
 "$tools/zipalign" -f -p 4 "$work/unsigned.apk" "$work/aligned.apk"
 keystore="$work/debug.keystore"
 keytool -genkeypair -keystore "$keystore" -storepass android -keypass android -alias debug \
-    -dname "CN=BoxHome debug" -keyalg RSA -keysize 2048 -validity 3650 >/dev/null 2>&1
+    -dname "CN=PhoneBox OS debug" -keyalg RSA -keysize 2048 -validity 3650 >/dev/null 2>&1
 "$tools/apksigner" sign --ks "$keystore" --ks-pass pass:android --key-pass pass:android \
-    --out "$here/out/BoxHome-debug.apk" "$work/aligned.apk"
-"$tools/apksigner" verify "$here/out/BoxHome-debug.apk"
-echo "OK: out/BoxHome-debug.apk"
+    --out "$here/out/$name-debug.apk" "$work/aligned.apk"
+"$tools/apksigner" verify "$here/out/$name-debug.apk"
+echo "OK: out/$name-debug.apk"
+rm -rf "$work"
+}
+
+if [ $# -gt 0 ]; then
+  apps=("$@")
+else
+  apps=()
+  for m in "$here"/packages/*/AndroidManifest.xml; do apps+=("$(basename "$(dirname "$m")")"); done
+fi
+for a in "${apps[@]}"; do
+  echo "== $a"
+  build_app "$a"
+done

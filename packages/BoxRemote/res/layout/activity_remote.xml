@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout style="@style/Row" android:gravity="center_vertical">
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:padding="8dp"
+                android:text="@string/no_tv"
+                android:textColor="@color/text_dim"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/choose"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/choose_tv" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/k_power" style="@style/Key" android:background="@drawable/key_power" android:text="@string/power" />
+            <TextView android:id="@+id/k_input" style="@style/Key" android:text="@string/input" />
+            <TextView android:id="@+id/k_settings" style="@style/Key" android:text="@string/settings" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
+            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/k_up" style="@style/Key" android:layout_height="72dp" android:text="@string/up" />
+            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/k_left" style="@style/Key" android:layout_height="72dp" android:text="@string/left" />
+            <TextView android:id="@+id/k_ok" style="@style/Key" android:layout_height="72dp" android:background="@drawable/key_main" android:text="@string/select" />
+            <TextView android:id="@+id/k_right" style="@style/Key" android:layout_height="72dp" android:text="@string/right" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/k_down" style="@style/Key" android:layout_height="72dp" android:text="@string/down" />
+            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
+            <TextView android:id="@+id/k_back" style="@style/Key" android:text="@string/back" />
+            <TextView android:id="@+id/k_home" style="@style/Key" android:text="@string/home" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/k_vol_down" style="@style/Key" android:text="@string/vol_down" />
+            <TextView android:id="@+id/k_mute" style="@style/Key" android:text="@string/mute" />
+            <TextView android:id="@+id/k_vol_up" style="@style/Key" android:text="@string/vol_up" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/k_rewind" style="@style/Key" android:text="@string/rewind" />
+            <TextView android:id="@+id/k_play" style="@style/Key" android:text="@string/play_pause" />
+            <TextView android:id="@+id/k_ff" style="@style/Key" android:text="@string/fast_forward" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

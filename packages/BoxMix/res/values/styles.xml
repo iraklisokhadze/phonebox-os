@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF101418</color>
+    <color name="panel">#FF1E252C</color>
+    <color name="deck_a">#FF2D9CDB</color>
+    <color name="deck_b">#FFEB5757</color>
+    <color name="text">#FFF2F4F7</color>
+    <color name="text_dim">#FF9AA4AF</color>
+
+    <style name="MixTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">@color/deck_a</item>
+        <item name="android:textColor">@color/text</item>
+    </style>
+
+    <style name="DeckButton" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

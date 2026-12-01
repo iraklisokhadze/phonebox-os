@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain chat-bubble icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFD97757"
+        android:pathData="M8,4h32a6,6 0 0 1 6,6v20a6,6 0 0 1 -6,6h-20l-10,8v-8h-2a6,6 0 0 1 -6,-6v-20a6,6 0 0 1 6,-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,18h20v3h-20zM14,24h14v3h-14z" />
+</vector>

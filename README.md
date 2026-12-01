@@ -10,8 +10,9 @@ low-memory tuning for the tablet's 1 GB of RAM, and a minimal home screen.
 |---|---|
 | **Devices** | Nexus 7 2012 Wi-Fi (`grouper`) and 3G (`tilapia`) |
 | **Base** | LineageOS 14.1, Android 7.1.2 |
-| **Preinstalled** | PhoneBox 0.10.2, WebView 119 (the panel needs 105 or newer), keyboard, Settings, Files, Downloads |
-| **Removed** | Launcher, browser, gallery, camera, music, calendar, contacts, email, clock, calculator, wallpapers, updater and more ([full list](docs/DESIGN.md#what-is-removed)) |
+| **Preinstalled** | PhoneBox 0.10.2, **BoxMix** (two-deck music mixer), **TV Remote** (Google TV), **claude.ai**, Jelly browser, WebView 119 (the panel needs 105 or newer), keyboard, Settings, Files, Downloads |
+| **Your own apps** | Spotify and other APKs as an app pack you make on your PC ([docs/APPS.md](docs/APPS.md)) |
+| **Removed** | Launcher, AOSP browser, gallery, camera, music, calendar, contacts, email, clock, calculator, wallpapers, updater and more ([full list](docs/DESIGN.md#what-is-removed)) |
 | **Installing apps** | **Install APK** on the home screen: pick an `.apk` from storage, a USB stick or Downloads |
 | **No** | Google apps, account or cloud service |
 
@@ -42,11 +43,12 @@ the tablet starts*, and a plain grid of the installed apps. Tap an app to open i
 | `device/` | Build targets `lineage_phonebox_grouper` and `lineage_phonebox_tilapia` (copied to `device/phonebox/` in the source tree) |
 | `products/` | `phonebox_common.mk`: everything PhoneBox OS adds and changes, shared by both targets |
 | `packages/BoxHome/` | The home screen app (Java, no libraries). Its `Android.mk` also lists the apps that are left out |
+| `packages/BoxMix/`, `BoxRemote/`, `ClaudeWeb/` | The mixer, the Google TV remote and the claude.ai app |
 | `prebuilt/PhoneBox/` | PhoneBox as a system app; `scripts/fetch-phonebox.sh` downloads and verifies the APK |
 | `overlay/` | Changed system defaults (unknown sources, animation speed, screen timeout) |
 | `patches/` | Fixes for the upstream Nexus 7 sources, applied by `build.sh` after each sync |
 | `manifests/` | The Nexus 7 device, kernel and driver sources added to the LineageOS manifest |
-| `scripts/` | `build.sh`, `fetch-phonebox.sh`, `build-boxhome-apk.sh` and the `Dockerfile` of the build environment |
+| `scripts/` | `build.sh`, `fetch-phonebox.sh`, `build-app-apks.sh`, `make-app-pack.ps1` (Spotify etc.) and the `Dockerfile` of the build environment |
 | `.github/workflows/` | **Checks** on every push, **Build OS** on demand or for a `v*` tag |
 | `docs/` | Build, install and design notes |
 

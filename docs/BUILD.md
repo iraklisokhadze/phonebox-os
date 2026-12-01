@@ -43,9 +43,9 @@ Next: [install it](INSTALL.md).
 
 You don't need your own Linux PC: the repository has two workflows.
 
-- **Checks** (`.github/workflows/checks.yml`) runs on every push: shellcheck, XML checks, and a standalone build of
-  the BoxHome home screen. The `BoxHome-debug` APK is attached to the run and installs on any Android 7+ device for
-  a quick look.
+- **Checks** (`.github/workflows/checks.yml`) runs on every push: shellcheck, XML checks, the TV remote protocol
+  test against a fake TV, and standalone builds of the PhoneBox OS apps. The `phonebox-apps-debug` artifact holds
+  them as APKs you can try on the tablet with `adb install` before the next OS build.
 - **Build OS** (`.github/workflows/build-os.yml`) builds the full system. Start it from **Actions › Build OS › Run
   workflow** and choose the model, or push a tag (`git tag v0.1.0 && git push origin v0.1.0`) to build both models
   and publish them as a GitHub release. The zip is attached to the run under **Artifacts** for 14 days.
