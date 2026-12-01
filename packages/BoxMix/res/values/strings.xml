@@ -17,7 +17,7 @@
     <string name="sync">Sync</string>
     <string name="bpm_none">— BPM</string>
     <string name="bpm_analysing">… BPM</string>
-    <string name="bpm_unknown">? BPM</string>
+    <string name="bpm_unknown">\? BPM</string>
     <string name="bpm_value">%1$.1f BPM</string>
     <string name="bpm_value_changed">%1$.1f BPM (track %2$.1f)</string>
     <string name="sync_failed">Tempos are unknown or too far apart to match</string>
