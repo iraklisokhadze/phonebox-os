@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PhoneBox OS: no power-control home-screen widget (BoxHome has no widgets). Its receiver ran on every
+    Wi-Fi/Bluetooth change while the user was still locked after boot and crashed Settings ("User 0 must be
+    unlocked for widgets to be available"), which showed "Settings has stopped" at unlock.
+-->
+<resources>
+    <bool name="has_powercontrol_widget">false</bool>
+</resources>

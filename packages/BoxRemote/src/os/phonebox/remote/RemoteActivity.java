@@ -219,10 +219,17 @@ public class RemoteActivity extends Activity {
     }
 
     private void disconnect() {
-        AtvProtocol.Remote r = remote;
+        final AtvProtocol.Remote r = remote;
         remote = null;
         if (r != null) {
-            r.close();
+            // Closing a TLS socket sends a close message to the TV: network I/O, which Android forbids on the
+            // main thread (NetworkOnMainThreadException crashed the app when leaving it).
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    r.close();
+                }
+            }, "remote-close").start();
         }
     }
 
