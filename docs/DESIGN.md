@@ -156,6 +156,15 @@ declaring class (SIGSEGV at 0x78, the class status field). Each crash restarted 
 the object and logs `PhoneBox: repaired reflection object for ...` (`adb logcat -s art`), which names the
 method involved.
 
+## Web pages and the GPU
+
+Chromium WebView 119 keeps losing its GL context with the Tegra 3 driver ("SharedContextState lost due to
+GL_OUT_OF_MEMORY"): PhoneBox showed a white page and heavy pages froze the screen. PhoneBox, Jelly and claude.ai
+run without hardware acceleration, so WebView draws them in software
+(`patches/frameworks/base/0001-software-rendering-for-listed-apps.patch`, list in `ro.phonebox.swrender`, override
+with `persist.sys.phonebox.swrender`). The kernel also gives every GPU job a 5 s timeout, so a hung 3D unit is reset
+instead of freezing SurfaceFlinger, and fails a stuck wait instead of panicking.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

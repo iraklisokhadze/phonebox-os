@@ -1,0 +1,51 @@
+Activity: draw listed apps without hardware acceleration
+
+On the Nexus 7 (2012), Chromium WebView 119 keeps losing its GL context
+with the NVIDIA Tegra 3 driver ("SharedContextState lost due to
+GL_OUT_OF_MEMORY"). PhoneBox showed a white page with a stray panel, and
+web pages in the browser froze the GPU and the screen.
+
+Let a system property list packages whose activities get no hardware
+acceleration, so WebView in them draws in software:
+persist.sys.phonebox.swrender, or ro.phonebox.swrender when it is empty.
+
+diff --git a/core/java/android/app/Activity.java b/core/java/android/app/Activity.java
+index 8509694..02abce4 100644
+--- a/core/java/android/app/Activity.java
++++ b/core/java/android/app/Activity.java
+@@ -6610,6 +6610,25 @@ public class Activity extends ContextThemeWrapper
+         mParent = parent;
+     }
+ 
++    /**
++     * PhoneBox OS: apps drawn without the GPU. On the Nexus 7 (2012) Chromium WebView keeps running out of
++     * graphics memory with the NVIDIA driver (GL_OUT_OF_MEMORY): web pages stay white or freeze the screen.
++     * Without hardware acceleration WebView draws in software instead. The packages are a comma-separated
++     * list in persist.sys.phonebox.swrender, or ro.phonebox.swrender when that is empty ("none" = no app).
++     */
++    private static boolean isSoftwareRendered(String packageName) {
++        String list = SystemProperties.get("persist.sys.phonebox.swrender", "");
++        if (list.isEmpty()) {
++            list = SystemProperties.get("ro.phonebox.swrender", "");
++        }
++        for (String p : list.split(",")) {
++            if (p.trim().equals(packageName)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
+     final void attach(Context context, ActivityThread aThread,
+             Instrumentation instr, IBinder token, int ident,
+             Application application, Intent intent, ActivityInfo info,
+@@ -6659,7 +6678,8 @@ public class Activity extends ContextThemeWrapper
+         mWindow.setWindowManager(
+                 (WindowManager)context.getSystemService(Context.WINDOW_SERVICE),
+                 mToken, mComponent.flattenToString(),
+-                (info.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0);
++                (info.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0
++                        && !isSoftwareRendered(info.packageName));
+         if (mParent != null) {
+             mWindow.setContainer(mParent.getWindow());
+         }

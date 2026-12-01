@@ -44,3 +44,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # Identify the build in Settings > About.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.phonebox.os.version=0.1.0
+
+# --- Graphics: apps that draw web pages in software --------------------------------------------------------------
+# Chromium WebView keeps losing its GL context with the Tegra 3 driver (GL_OUT_OF_MEMORY): PhoneBox stayed white and
+# pages froze the screen. These apps get no hardware acceleration (patches/frameworks/base). Override on the tablet:
+#   adb shell setprop persist.sys.phonebox.swrender none          (all apps on the GPU again)
+#   adb shell setprop persist.sys.phonebox.swrender pkg1,pkg2     (another list; at most 91 characters)
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.phonebox.swrender=net.oxog.phonebox.deskpanel,org.lineageos.jelly,os.phonebox.claudeweb
