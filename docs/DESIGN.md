@@ -138,6 +138,15 @@ offers PMF ended with "Failed to configure IGTK", a disconnect and the network m
   GPU devices; it crashed and restarted every few seconds. `0008` gives it the access `mediaserver` had.
 - **GPS:** the proprietary `glgps` needs OpenSSL functions Android 7 does not have. `0009` does not start it.
 
+## Crash reports
+
+Android 7's crash handler re-raises the crash signal on the crashing thread with `rt_tgsigqueueinfo()` so
+`debuggerd` can catch it and write `/data/tombstones`. Kernel 3.1 refuses that (the "send any siginfo to
+yourself" rule arrived in 3.9), so every tombstone was empty and the log only showed "unexpected waitpid
+response". `patches/kernel/asus/grouper/0002-crash-reports.patch` backports the rule and turns on
+`CONFIG_DEBUG_USER`, so the kernel log (`dmesg`, `/proc/last_kmsg`) also records the process, address and
+registers of every user-space SIGSEGV, SIGBUS and SIGILL.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

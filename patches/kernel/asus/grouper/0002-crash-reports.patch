@@ -1,0 +1,64 @@
+grouper: make Android crash reports work, log user crashes
+
+Android 7's crash handler (bionic) re-raises the crash signal on itself
+with rt_tgsigqueueinfo() so debuggerd can catch it. Kernel 3.1 refuses
+that with EPERM; sending any siginfo to yourself was only allowed in 3.9
+("signal: allow to send any siginfo to itself"). debuggerd then fails
+("unexpected waitpid response"), every /data/tombstones file is empty and
+system_server crashes cannot be traced. Backport that check.
+
+Also turn on CONFIG_DEBUG_USER with SIGILL/SIGSEGV/SIGBUS reporting on by
+default, so the kernel log names the process, address and registers of
+every user-space crash even when the crash handler never runs.
+
+diff --git a/arch/arm/configs/lineageos_grouper_defconfig b/arch/arm/configs/lineageos_grouper_defconfig
+index 6bb1b3a..b5d02fb 100644
+--- a/arch/arm/configs/lineageos_grouper_defconfig
++++ b/arch/arm/configs/lineageos_grouper_defconfig
+@@ -3183,7 +3183,7 @@ CONFIG_HAVE_ARCH_KGDB=y
+ # CONFIG_TEST_KSTRTOX is not set
+ # CONFIG_STRICT_DEVMEM is not set
+ CONFIG_ARM_UNWIND=y
+-# CONFIG_DEBUG_USER is not set
++CONFIG_DEBUG_USER=y
+ # CONFIG_DEBUG_LL is not set
+ # CONFIG_OC_ETM is not set
+ 
+diff --git a/arch/arm/kernel/traps.c b/arch/arm/kernel/traps.c
+index 4ef9f0d..542b38f 100644
+--- a/arch/arm/kernel/traps.c
++++ b/arch/arm/kernel/traps.c
+@@ -40,7 +40,8 @@ static const char *handler[]= { "prefetch abort", "data abort", "address excepti
+ void *vectors_page;
+ 
+ #ifdef CONFIG_DEBUG_USER
+-unsigned int user_debug;
++/* PhoneBox OS: report user-space crashes (SIGILL, bad aborts, SIGSEGV, SIGBUS) without user_debug=. */
++unsigned int user_debug = UDBG_UNDEFINED | UDBG_BADABORT | UDBG_SEGV | UDBG_BUS;
+ 
+ static int __init user_debug_setup(char *str)
+ {
+diff --git a/kernel/signal.c b/kernel/signal.c
+index cc243da..0be996e 100644
+--- a/kernel/signal.c
++++ b/kernel/signal.c
+@@ -2836,7 +2836,8 @@ SYSCALL_DEFINE3(rt_sigqueueinfo, pid_t, pid, int, sig,
+ 	/* Not even root can pretend to send signals from the kernel.
+ 	 * Nor can they impersonate a kill()/tgkill(), which adds source info.
+ 	 */
+-	if (info.si_code >= 0 || info.si_code == SI_TKILL) {
++	if ((info.si_code >= 0 || info.si_code == SI_TKILL) &&
++	    (task_pid_vnr(current) != pid)) {
+ 		/* We used to allow any < 0 si_code */
+ 		WARN_ON_ONCE(info.si_code < 0);
+ 		return -EPERM;
+@@ -2856,7 +2857,8 @@ long do_rt_tgsigqueueinfo(pid_t tgid, pid_t pid, int sig, siginfo_t *info)
+ 	/* Not even root can pretend to send signals from the kernel.
+ 	 * Nor can they impersonate a kill()/tgkill(), which adds source info.
+ 	 */
+-	if (info->si_code >= 0 || info->si_code == SI_TKILL) {
++	if ((info->si_code >= 0 || info->si_code == SI_TKILL) &&
++	    (task_pid_vnr(current) != pid)) {
+ 		/* We used to allow any < 0 si_code */
+ 		WARN_ON_ONCE(info->si_code < 0);
+ 		return -EPERM;
