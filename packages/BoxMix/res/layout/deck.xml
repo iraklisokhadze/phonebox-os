@@ -46,7 +46,7 @@
 
         <Button android:id="@+id/open" style="@style/DeckButton" android:text="@string/open" />
         <Button android:id="@+id/back10" style="@style/DeckButton" android:text="@string/back10" />
-        <Button android:id="@+id/play" style="@style/DeckButton" android:text="@string/play" />
+        <Button android:id="@+id/play" style="@style/PlayButton" android:text="@string/play" />
         <Button android:id="@+id/fwd10" style="@style/DeckButton" android:text="@string/fwd10" />
         <CheckBox
             android:id="@+id/loop"

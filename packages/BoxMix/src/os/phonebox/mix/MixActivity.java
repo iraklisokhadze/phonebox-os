@@ -30,6 +30,8 @@ public class MixActivity extends Activity implements MixService.Listener {
     private final Handler handler = new Handler();
     private MixService service;
     private SeekBar crossfader;
+    /** Tracks chosen while the service was not bound yet (it binds asynchronously in onStart). */
+    private final Uri[] pending = new Uri[2];
 
     /** The widgets of one deck. */
     private final class DeckViews {
@@ -114,7 +116,14 @@ public class MixActivity extends Activity implements MixService.Listener {
         void refresh() {
             MixService.Deck d = service.deck(index);
             title.setText(d.isLoaded() ? d.title() : getString(R.string.no_track));
-            play.setText(d.isPlaying() ? R.string.pause : R.string.play);
+            if (!d.isLoaded()) {
+                play.setText(R.string.play);
+            } else if (!d.isReady()) {
+                play.setText(R.string.loading);
+            } else {
+                play.setText(d.isPlaying() ? R.string.pause : R.string.play);
+            }
+            play.setEnabled(d.isReady());
             loop.setChecked(d.loop());
             volume.setProgress(Math.round(d.volume() * 100));
             if (!dragging) {
@@ -146,6 +155,12 @@ public class MixActivity extends Activity implements MixService.Listener {
             service = ((MixService.LocalBinder) binder).service();
             service.setListener(MixActivity.this);
             crossfader.setProgress(Math.round(service.crossfade() * 100));
+            for (int i = 0; i < pending.length; i++) {
+                if (pending[i] != null) {
+                    service.load(i, pending[i], displayName(pending[i]));
+                    pending[i] = null;
+                }
+            }
             handler.post(tick);
         }
 
@@ -186,6 +201,7 @@ public class MixActivity extends Activity implements MixService.Listener {
                 if (service != null) service.setCrossfade(0.5f);
             }
         });
+        if (savedInstanceState == null) handleViewIntent(getIntent());
     }
 
     @Override
@@ -225,7 +241,32 @@ public class MixActivity extends Activity implements MixService.Listener {
         } catch (SecurityException ignored) {
             // Not every provider offers persistable access; the transient grant is enough for now.
         }
-        if (service != null) service.load(deck, uri, displayName(uri));
+        load(deck, uri);
+    }
+
+    /** Loads now if the service is bound, otherwise as soon as it is. */
+    private void load(int deck, Uri uri) {
+        if (service != null) {
+            service.load(deck, uri, displayName(uri));
+        } else {
+            pending[deck] = uri;
+        }
+    }
+
+    /** "Open with BoxMix" from a file manager: put the track on the first empty deck. */
+    private void handleViewIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        int deck = 0;
+        if (service != null && service.deck(0).isLoaded() && !service.deck(1).isLoaded()) deck = 1;
+        else if (service == null && pending[0] != null) deck = 1;
+        load(deck, intent.getData());
+        setIntent(new Intent(this, MixActivity.class)); // do not load it again after rotation
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleViewIntent(intent);
     }
 
     @Override

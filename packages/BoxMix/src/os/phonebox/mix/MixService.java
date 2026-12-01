@@ -43,6 +43,11 @@ public class MixService extends Service {
             return uri != null;
         }
 
+        /** Loaded and decoded far enough to play. */
+        public boolean isReady() {
+            return prepared;
+        }
+
         public boolean isPlaying() {
             return prepared && player.isPlaying();
         }

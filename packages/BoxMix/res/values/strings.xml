@@ -9,6 +9,7 @@
     <string name="fwd10">+10 s</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="loading">Loading…</string>
     <string name="loop">Loop</string>
     <string name="volume">Volume</string>
     <string name="crossfader">Crossfader</string>
