@@ -1,0 +1,34 @@
+grouper: 256 MB of compressed swap in RAM (zram)
+
+The tablet has 1 GB of RAM and WebView apps (PhoneBox, the browser,
+claude.ai) use about 55 MB each, so background apps were killed and
+restarted all the time. zram compresses pages that are not in use,
+typically 2.5-3x, which gives the effect of roughly 1.3 GB.
+
+Needs CONFIG_ZRAM (patches/kernel/asus/grouper/0005-zram.patch).
+
+diff --git a/fstab.grouper b/fstab.grouper
+index 8f7dc8f..4202226 100644
+--- a/fstab.grouper
++++ b/fstab.grouper
+@@ -13,5 +13,6 @@
+ /dev/block/platform/sdhci-tegra.3/by-name/LNX           /boot               emmc      defaults                                                      defaults
+ /dev/block/platform/sdhci-tegra.3/by-name/SOS           /recovery           emmc      defaults                                                      defaults
+ /dev/block/platform/sdhci-tegra.3/by-name/USP           /staging            emmc      defaults                                                      defaults
++/dev/block/zram0                                        none                swap      defaults                                                      zramsize=268435456
+ 
+ /devices/platform/tegra-ehci                                auto        vfat        defaults        voldmanaged=usbdisk:auto
+diff --git a/init.grouper.rc b/init.grouper.rc
+index a345f7f..533fec7 100644
+--- a/init.grouper.rc
++++ b/init.grouper.rc
+@@ -18,6 +18,9 @@ on fs
+     setprop ro.crypto.umount_sd false
+     setprop ro.crypto.fuse_sdcard true
+     mount_all /fstab.grouper
++    # PhoneBox OS: 256 MB of compressed swap in RAM (zram); see the kernel and fstab changes.
++    swapon_all /fstab.grouper
++    write /proc/sys/vm/swappiness 100
+ 
+ on post-fs-data
+     mkdir /data/media 0770 media_rw media_rw

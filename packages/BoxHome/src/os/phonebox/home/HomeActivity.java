@@ -85,6 +85,7 @@ public class HomeActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        Slimmer.runOnce(getApplicationContext(), prefs);
         iconPx = Math.round(ICON_DP * getResources().getDisplayMetrics().density);
 
         phoneboxTile = (TextView) findViewById(R.id.phonebox);

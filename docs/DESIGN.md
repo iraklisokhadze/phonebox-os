@@ -165,6 +165,15 @@ run without hardware acceleration, so WebView draws them in software
 with `persist.sys.phonebox.swrender`). The kernel also gives every GPU job a 5 s timeout, so a hung 3D unit is reset
 instead of freezing SurfaceFlinger, and fails a stuck wait instead of panicking.
 
+## Lighter: zram and unused apps
+
+- **zram:** 256 MB of compressed swap in RAM (`patches/kernel/asus/grouper/0005-zram.patch`,
+  `patches/device/asus/grouper/0010-zram-swap.patch`, swappiness 100). Check with `adb shell cat /proc/swaps`.
+- **Unused system apps** are turned off once by BoxHome (`Slimmer.java`): NFC, SMS push, cell broadcasts, call log
+  backup, emergency info, printing, calendar storage, bookmarks, wallpaper and shared-storage backup, app-link
+  verification, work-profile setup, Dev Tools, text-to-speech, AudioFX and the weather service. Each stays off until
+  re-enabled with `adb shell pm enable <package>`; an app re-enabled by hand is not turned off again.
+
 ## Security notes
 
 - The build is signed with the AOSP **test keys**, like most unofficial LineageOS builds. That is fine for a

@@ -8,6 +8,8 @@
 
     <!-- Lists launchable apps; no extra permission needed for that on Android 7. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Turns off unused system apps once (Slimmer); granted because BoxHome is a privileged platform app. -->
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
 
     <application
         android:label="@string/app_name"
