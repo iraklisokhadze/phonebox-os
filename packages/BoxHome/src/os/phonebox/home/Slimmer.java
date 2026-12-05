@@ -27,13 +27,15 @@ final class Slimmer {
         "com.android.bookmarkprovider",         // bookmarks of the removed AOSP browser
         "com.android.wallpaperbackup",          // wallpaper backup
         "com.android.sharedstoragebackup",      // adb backup of shared storage
-        "com.android.statementservice",         // web link verification for app links
         "com.android.managedprovisioning",      // work profiles / company device setup
         "com.android.development",              // Dev Tools app
         "com.svox.pico",                        // text-to-speech voice
         "org.cyanogenmod.audiofx",              // equalizer
         "org.cyanogenmod.weatherservice",       // weather for LineageOS widgets
     };
+
+    // Never add com.android.statementservice: Android 7's package manager requires an intent filter verifier and
+    // system_server crashes at every boot without it ("There must be at least one intent filter verifier").
 
     private Slimmer() {
     }
