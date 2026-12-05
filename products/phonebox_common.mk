@@ -51,4 +51,4 @@ PRODUCT_PROPERTY_OVERRIDES += \
 #   adb shell setprop persist.sys.phonebox.swrender none          (all apps on the GPU again)
 #   adb shell setprop persist.sys.phonebox.swrender pkg1,pkg2     (another list; at most 91 characters)
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.phonebox.swrender=net.oxog.phonebox.deskpanel,org.lineageos.jelly,os.phonebox.claudeweb
+    ro.phonebox.swrender=net.oxog.phonebox.deskpanel,org.lineageos.jelly,os.phonebox.claudeweb,os.phonebox.mix

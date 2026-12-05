@@ -8,12 +8,36 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/label"
-        android:layout_width="wrap_content"
+    <!-- Deck label, then the two sources: SoundCloud (main) and files on the tablet. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/soundcloud"
+            style="@android:style/Widget.Material.Button.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/soundcloud"
+            android:text="@string/soundcloud" />
+
+        <Button
+            android:id="@+id/open"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/open" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/title"
@@ -23,6 +47,14 @@
         android:singleLine="true"
         android:text="@string/no_track"
         android:textSize="18sp" />
+
+    <!-- SoundCloud's player with the waveform timeline (tap it to seek); shown for SoundCloud tracks. -->
+    <WebView
+        android:id="@+id/sc_player"
+        android:layout_width="match_parent"
+        android:layout_height="166dp"
+        android:layout_marginTop="6dp"
+        android:visibility="gone" />
 
     <SeekBar
         android:id="@+id/position"
@@ -99,7 +131,6 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <Button android:id="@+id/open" style="@style/DeckButton" android:text="@string/open" />
         <Button android:id="@+id/back10" style="@style/DeckButton" android:text="@string/back10" />
         <Button android:id="@+id/play" style="@style/PlayButton" android:text="@string/play" />
         <Button android:id="@+id/fwd10" style="@style/DeckButton" android:text="@string/fwd10" />

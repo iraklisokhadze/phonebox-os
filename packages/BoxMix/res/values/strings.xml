@@ -4,7 +4,15 @@
     <string name="deck_a">Deck A</string>
     <string name="deck_b">Deck B</string>
     <string name="no_track">No track loaded</string>
-    <string name="open">Open</string>
+    <string name="open">Files</string>
+    <string name="soundcloud">SoundCloud</string>
+    <string name="sc_likes">Likes</string>
+    <string name="sc_search_hint">Search SoundCloud</string>
+    <string name="sc_load">Load “%1$s” on</string>
+    <string name="load_deck_a">Deck A</string>
+    <string name="load_deck_b">Deck B</string>
+    <string name="bpm_soundcloud">SoundCloud: no BPM or tempo</string>
+    <string name="sc_cant_play">SoundCloud cannot play this track here</string>
     <string name="back10">−10 s</string>
     <string name="fwd10">+10 s</string>
     <string name="play">Play</string>

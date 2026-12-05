@@ -293,10 +293,27 @@ public class MixService extends Service {
         applyVolumes();
     }
 
+    /** A deck's effective volume for a crossfader position (0 = only A, 1 = only B) and its own volume. */
+    public static float gain(int deck, float crossfade, float deckVolume) {
+        double x = crossfade * Math.PI / 2;
+        return (float) (deck == 0 ? Math.cos(x) : Math.sin(x)) * deckVolume;
+    }
+
+    /** Stops and empties a deck, e.g. when it switches to a SoundCloud track. */
+    public void unload(int i) {
+        Deck d = decks[i];
+        release(d);
+        d.uri = null;
+        d.title = null;
+        d.bpm = 0;
+        d.generation++;
+        updateForeground();
+    }
+
     /** Equal-power crossfade: the middle position plays both decks at about 71 %, so loudness stays even. */
     private void applyVolumes() {
-        float a = (float) Math.cos(crossfade * Math.PI / 2) * decks[0].volume;
-        float b = (float) Math.sin(crossfade * Math.PI / 2) * decks[1].volume;
+        float a = gain(0, crossfade, decks[0].volume);
+        float b = gain(1, crossfade, decks[1].volume);
         if (decks[0].prepared) decks[0].player.setVolume(a, a);
         if (decks[1].prepared) decks[1].player.setVolume(b, b);
     }

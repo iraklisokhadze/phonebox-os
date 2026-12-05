@@ -12,8 +12,16 @@
 
 ### BoxMix
 
-- Each deck: **Open** picks a track (Music, Downloads, a USB stick…), **Play/Pause**, the position bar and
-  **−10 s / +10 s** move within the track, **Loop** repeats it, **Volume** sets that deck's level.
+- Each deck has two sources:
+  - **SoundCloud** (orange): opens SoundCloud's mobile site. Log in once (email and password; Google sign-in does
+    not work inside apps), then use **Likes** or the search box. On a track's page a bar offers **Deck A** /
+    **Deck B**. The deck then shows SoundCloud's own player with the **waveform timeline**; tap the waveform to
+    jump. Play, ±10 s, Loop, Volume and the crossfader work as for files. BPM, Tempo and Sync are not available
+    for SoundCloud tracks (the player gives no access to the audio). SoundCloud tracks play while BoxMix is open.
+  - **Files**: a track on the tablet (Music, Downloads, a USB stick…), with **BPM** detection, a **Tempo** slider
+    (±16 %, pitch kept; tap the percentage to reset) and **Sync** to match the other deck's tempo.
+- **Play/Pause**, the position bar and **−10 s / +10 s** move within the track, **Loop** repeats it, **Volume**
+  sets that deck's level.
 - The **crossfader** sets how much of each deck you hear: fully left plays only deck A, fully right only deck B,
   the middle both. **Center** jumps to the middle.
 - Music keeps playing when you switch apps or the screen turns off (a notification shows while it plays), and
